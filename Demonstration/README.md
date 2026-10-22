@@ -1,4 +1,4 @@
-###SupportPilot
+### SupportPilot
 
 SupportPilot is a customer support ticketing prototype. Requesters submit IT or Facilities issues; the backend validates and records tickets, predicts ticket type and priority, scores severity, and routes the ticket to a service team. Support staff can review tickets and manage workspace knowledge articles.
 
