@@ -6,3 +6,4 @@ venv/
 .env.*
 !.env.example
 .vscode/
+semantic_search/chroma_db/
