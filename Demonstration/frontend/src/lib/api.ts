@@ -56,9 +56,31 @@ export interface ApiTicket {
   created_at: string;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export interface RagResolution {
+  ticket_id: string;
+  ticket_subject: string;
+  ticket_category: string;
+  resolution: string;
+  step_by_step_steps: string[];
+  sources_cited: string[];
+  grounding: {
+    is_grounded: boolean;
+    confidence_score: number;
+    unsupported_detected: boolean;
+    needs_escalation: boolean;
+    escalation_reason: string | null;
+    cited_sources_valid: boolean;
+  };
+  model_name: string;
+  provider: string;
+  fallback_used: boolean;
+  retrieval_count: number;
+  processing_time_ms: number;
+}
+
+async function request<T>(path: string, init?: RequestInit, timeoutMs = 20_000): Promise<T> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 20_000);
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -69,7 +91,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new Error(
-        "The ticket API did not respond within 20 seconds. Check the backend terminal.",
+        `The ticket API did not respond within ${Math.ceil(timeoutMs / 1000)} seconds. Check the backend terminal.`,
       );
     }
     throw new Error("Can't reach the ticket API. Start the backend and try again.");
@@ -132,6 +154,27 @@ export function createApiTicket(input: TicketIntakeInput): Promise<ApiTicket> {
 export async function listApiTickets(): Promise<ApiTicket[]> {
   const result = await request<{ items: ApiTicket[] }>("/api/tickets?limit=200&offset=0");
   return result.items;
+}
+
+export function generateTicketResolution(ticketId: string): Promise<RagResolution> {
+  return request<RagResolution>(
+    `/api/tickets/${encodeURIComponent(ticketId)}/resolution`,
+    { method: "POST" },
+    90_000,
+  );
+}
+
+export async function getTicketResolution(ticketId: string): Promise<RagResolution | null> {
+  try {
+    return await request<RagResolution>(
+      `/api/tickets/${encodeURIComponent(ticketId)}/resolution`,
+    );
+  } catch (error) {
+    if (error instanceof Error && error.message === "No resolution has been generated.") {
+      return null;
+    }
+    throw error;
+  }
 }
 
 export function apiTicketToUi(api: ApiTicket, base?: Omit<Ticket, "id">): Ticket {

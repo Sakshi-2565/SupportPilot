@@ -1,6 +1,7 @@
 from http.cookies import SimpleCookie
 from pathlib import Path
 from uuid import UUID
+from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException, Request, Response
@@ -127,6 +128,27 @@ def test_requester_cannot_read_another_users_ticket(database_path: Path) -> None
         main.read_ticket(ticket_id, other)
     assert error.value.status_code == 404
     assert main.read_tickets(50, 0, None, other)["items"] == []
+
+
+def test_resolution_endpoint_is_staff_only_and_persists_result(database_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    requester = user_for(database_path, "requester@example.com")
+    staff = user_for(database_path, "it-agent@example.com")
+    ticket = main.create_ticket(ticket_payload(), request_with(), requester)
+    ticket_id = UUID(ticket["ticket_id"])
+    payload = {"resolution": "1. Restart the VPN client.", "provider": "offline"}
+
+    class FakePipeline:
+        def resolve_ticket(self, item):
+            assert item.ticket_id == str(ticket_id)
+            return SimpleNamespace(model_dump=lambda mode: payload)
+
+    monkeypatch.setattr(main, "rag_pipeline", FakePipeline())
+    with pytest.raises(HTTPException) as error:
+        main.generate_ticket_resolution(ticket_id, requester)
+    assert error.value.status_code == 403
+
+    assert main.generate_ticket_resolution(ticket_id, staff) == payload
+    assert main.read_ticket_resolution(ticket_id, staff) == payload
 
 
 def test_support_agent_workspace_scope_is_enforced(database_path: Path) -> None:
