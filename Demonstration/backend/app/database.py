@@ -86,6 +86,15 @@ def initialize(database_path: Path) -> None:
             )
             """
         )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ticket_resolutions (
+                ticket_id TEXT PRIMARY KEY REFERENCES tickets(ticket_id) ON DELETE CASCADE,
+                payload TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+            """
+        )
         existing_columns = {
             row["name"] for row in connection.execute("PRAGMA table_info(tickets)")
         }
@@ -193,6 +202,23 @@ def get_ticket(database_path: Path, ticket_id: UUID) -> dict[str, Any] | None:
             "SELECT * FROM tickets WHERE ticket_id = ?", (str(ticket_id),)
         ).fetchone()
     return _decode_record(row) if row else None
+
+
+def save_resolution(database_path: Path, ticket_id: UUID, payload: dict[str, Any]) -> None:
+    with database_connection(database_path) as connection:
+        connection.execute(
+            "INSERT INTO ticket_resolutions (ticket_id, payload, created_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(ticket_id) DO UPDATE SET payload = excluded.payload, created_at = excluded.created_at",
+            (str(ticket_id), json.dumps(payload), datetime.now(timezone.utc).isoformat()),
+        )
+
+
+def get_resolution(database_path: Path, ticket_id: UUID) -> dict[str, Any] | None:
+    with database_connection(database_path) as connection:
+        row = connection.execute(
+            "SELECT payload FROM ticket_resolutions WHERE ticket_id = ?", (str(ticket_id),)
+        ).fetchone()
+    return json.loads(row["payload"]) if row else None
 
 
 def list_tickets(

@@ -153,14 +153,12 @@ def train_and_evaluate_priority_model(dataset_path=None, model_save_path=MODEL_P
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="SupportPilot Priority Model Trainer (Person 3)"
-    )
+    parser = argparse.ArgumentParser(description="SupportPilot Priority Model Trainer")
     parser.add_argument(
         "--dataset",
         type=str,
         default=None,
-        help="Path to cleaned dataset CSV from Person 1",
+        help="Path to cleaned dataset CSV",
     )
     parser.add_argument(
         "--output",

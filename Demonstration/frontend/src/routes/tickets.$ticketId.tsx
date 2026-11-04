@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { ArrowLeft, Check, Send } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, Check, Send, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { Avatar, PriorityChip, SeverityChip, SlaChip, StatusChip } from "@/components/chips";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,11 @@ import {
   agentById,
 } from "@/lib/data";
 import { ago, nowIso, useStore } from "@/lib/store";
+import {
+  generateTicketResolution,
+  getTicketResolution,
+  type RagResolution,
+} from "@/lib/api";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/tickets/$ticketId")({ component: TicketDetail });
@@ -24,6 +29,34 @@ function TicketDetail() {
   const ticket = getTicket(ticketId);
   const [reply, setReply] = useState("");
   const [internal, setInternal] = useState(false);
+  const [ragResolution, setRagResolution] = useState<RagResolution | null>(null);
+  const [resolutionLoading, setResolutionLoading] = useState(false);
+  const [generatingResolution, setGeneratingResolution] = useState(false);
+  const canGenerateResolution = user?.role === "admin" || user?.role === "support_agent";
+
+  useEffect(() => {
+    if (!canGenerateResolution) return;
+    let active = true;
+    setRagResolution(null);
+    setResolutionLoading(true);
+    getTicketResolution(ticketId)
+      .then((result) => {
+        if (active) setRagResolution(result);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          toast.error(
+            error instanceof Error ? error.message : "Saved AI resolution could not be loaded.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setResolutionLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ticketId, canGenerateResolution]);
 
   if (!ticket)
     return (
@@ -49,6 +82,28 @@ function TicketDetail() {
     addMessage(ticket.id, { kind: internal ? "note" : "agent", body: reply.trim() });
     setReply("");
     toast.success(internal ? "Internal note added" : "Reply added to conversation");
+  };
+
+  const generateResolution = async () => {
+    setGeneratingResolution(true);
+    try {
+      const result = await generateTicketResolution(ticket.id);
+      setRagResolution(result);
+      toast.success("AI resolution generated");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "AI resolution could not be generated.");
+    } finally {
+      setGeneratingResolution(false);
+    }
+  };
+
+  const useResolutionAsReply = () => {
+    if (!ragResolution) return;
+    setInternal(false);
+    setReply(ragResolution.resolution);
+    document
+      .getElementById("reply-composer")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
   return (
@@ -111,6 +166,90 @@ function TicketDetail() {
               </div>
             )}
           </section>
+          {canGenerateResolution && (
+            <section className="surface space-y-4 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-semibold">AI suggested resolution</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Grounded in the support knowledge base. Review before replying to the requester.
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={generateResolution}
+                  disabled={generatingResolution || resolutionLoading}
+                >
+                  <Sparkles />
+                  {generatingResolution
+                    ? "Generating…"
+                    : ragResolution
+                      ? "Regenerate"
+                      : "Generate resolution"}
+                </Button>
+              </div>
+
+              {resolutionLoading && !ragResolution && (
+                <p className="text-sm text-muted-foreground">Checking for a saved resolution…</p>
+              )}
+
+              {!resolutionLoading && !ragResolution && (
+                <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+                  Generate a knowledge-based answer for this ticket. It will appear here for review.
+                </p>
+              )}
+
+              {ragResolution && (
+                <>
+                  {(ragResolution.grounding.needs_escalation ||
+                    !ragResolution.grounding.is_grounded) && (
+                    <div className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm">
+                      <div className="font-medium">Human review recommended</div>
+                      <p className="mt-1 text-muted-foreground">
+                        {ragResolution.grounding.escalation_reason ??
+                          "The answer could not be fully verified against the available support articles."}
+                      </p>
+                    </div>
+                  )}
+                  <div className="whitespace-pre-wrap rounded-md bg-muted/30 p-4 text-sm leading-6">
+                    {ragResolution.resolution}
+                  </div>
+                  {ragResolution.step_by_step_steps.length > 0 && (
+                    <div>
+                      <h3 className="text-sm font-medium">Troubleshooting steps</h3>
+                      <ol className="mt-2 list-inside list-decimal space-y-1 text-sm text-muted-foreground">
+                        {ragResolution.step_by_step_steps.map((step, index) => (
+                          <li key={`${index}-${step}`}>{step}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
+                  <div>
+                    <h3 className="text-sm font-medium">Sources</h3>
+                    {ragResolution.sources_cited.length > 0 ? (
+                      <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
+                        {ragResolution.sources_cited.map((source) => (
+                          <li key={source}>{source}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-1 text-sm text-muted-foreground">No knowledge-base sources were cited.</p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                    <p className="text-xs text-muted-foreground">
+                      {ragResolution.provider} · {ragResolution.model_name} · {ragResolution.retrieval_count}{" "}
+                      sources retrieved
+                      {ragResolution.fallback_used ? " · fallback used" : ""}
+                    </p>
+                    <Button variant="secondary" size="sm" onClick={useResolutionAsReply}>
+                      Use as reply
+                    </Button>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
           <section className="surface p-5">
             <h2 className="font-semibold">Conversation</h2>
             <ol className="mt-4 space-y-4">
@@ -130,7 +269,7 @@ function TicketDetail() {
                 </li>
               ))}
             </ol>
-            <div className="mt-5 border-t pt-4">
+            <div id="reply-composer" className="mt-5 border-t pt-4">
               <div className="mb-2 flex items-center gap-2">
                 <button
                   type="button"
