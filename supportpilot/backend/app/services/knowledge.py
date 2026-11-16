@@ -78,11 +78,31 @@ class KnowledgeService:
     def mode(self) -> str:
         return "chromadb" if self.uses_chroma else "tfidf_fallback"
 
-    def search(self, query: str, top_k: Optional[int] = None, category: Optional[str] = None) -> List[RetrievedDocument]:
+    def search(
+        self,
+        query: str,
+        top_k: Optional[int] = None,
+        category: Optional[str] = None
+    ) -> List[RetrievedDocument]:
         k = top_k or settings.top_k
-        docs = self.retriever.search(query=query, top_k=k, category=None, similarity_threshold=self.threshold)
-        return docs
 
+        docs = self.retriever.search(
+            query=query,
+            top_k=k,
+            category=None,
+            similarity_threshold=self.threshold
+        )
+
+        if category:
+            docs = [
+                doc for doc in docs
+                if doc.category.casefold() == category.casefold()
+            ]
+
+        return docs
+    
+
+    
     def resolve(self, ticket: TicketInput, docs: Optional[List[RetrievedDocument]] = None):
         """Run the team's RAG pipeline. If `docs` is given they are used as the context."""
         retriever = StaticRetriever(docs) if docs is not None else self.retriever
