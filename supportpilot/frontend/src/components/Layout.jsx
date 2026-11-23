@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { LayoutDashboard, Ticket, Bot, Plug, BarChart3, Settings, Plus, LogOut, UserCheck, Info } from 'lucide-react'
+import { LayoutDashboard, Ticket, Bot, Plug, BarChart3, Settings, Plus, LogOut, UserCheck, Info, FileText, Siren, BookPlus, ScrollText, Users as UsersIcon, MailCheck } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { api } from '../lib/api'
 import { ROLE_LABEL } from '../lib/format'
+import NotificationBell from './NotificationBell.jsx'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['support_engineer', 'admin'] },
@@ -12,6 +13,11 @@ const NAV = [
   { to: '/agents', label: 'AI Agent', icon: Bot, roles: ['support_engineer', 'admin'] },
   { to: '/integrations', label: 'Integrations', icon: Plug, roles: ['support_engineer', 'admin'] },
   { to: '/analytics', label: 'Analytics', icon: BarChart3, roles: ['support_engineer', 'admin'] },
+  { to: '/incidents', label: 'Incidents', icon: Siren, roles: ['support_engineer', 'admin'] },
+  { to: '/articles', label: 'Article drafts', icon: BookPlus, roles: ['support_engineer', 'admin'] },
+  { to: '/reports', label: 'Reports', icon: FileText, roles: ['admin'] },
+  { to: '/users', label: 'Users', icon: UsersIcon, roles: ['admin'] },
+  { to: '/audit', label: 'Audit log', icon: ScrollText, roles: ['admin'] },
   { to: '/approvals', label: 'Approvals', icon: UserCheck, roles: ['admin'], badge: true },
   { to: '/settings', label: 'Settings', icon: Settings, roles: ['admin'] },
 ]
@@ -84,6 +90,19 @@ function useAccessStatus(user, pendingRole, refresh) {
   return { pendingCount, notice, dismiss: () => setNotice(null) }
 }
 
+function VerifyBanner() {
+  const { user, emailAvailable } = useAuth()
+  const [msg, setMsg] = useState(null)
+  if (!user || user.email_verified !== false || !emailAvailable) return null
+  return (
+    <div role="status" data-testid="verify-banner" className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-status-medium/40 bg-status-medium/10 p-4 text-sm text-heading">
+      <MailCheck className="h-4 w-4 shrink-0" aria-hidden />
+      <p className="flex-1">Please confirm your email address. We sent a link to <b>{user.email}</b>.{msg && <span className="muted"> {msg}</span>}</p>
+      <button className="underline" onClick={async () => { try { setMsg((await api.resendVerification(user.email)).message) } catch (e) { setMsg(e.message) } }}>Resend link</button>
+    </div>
+  )
+}
+
 function AccessBanner({ pendingRole, notice, dismiss }) {
   if (!pendingRole && !notice) return null
   return (
@@ -129,6 +148,7 @@ export default function Layout() {
         <header className="frost sticky top-0 z-20 flex items-center justify-between gap-3 border-x-0 border-t-0 px-4 py-3 lg:hidden">
           <span className="flex items-center gap-2 font-display text-lg font-bold text-heading"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary"><svg viewBox="0 0 32 32" className="h-4 w-4" aria-hidden><path d="M7 22l9-15 9 15h-6l-3-5-3 5z" fill="#fff" /></svg></span>SupportPilot</span>
           <div className="flex items-center gap-2">
+            <NotificationBell />
             <Link to="/tickets/new" className="btn-primary !px-3 !py-2"><Plus className="h-4 w-4" aria-hidden /> New</Link>
             <button onClick={signOut} aria-label="Sign out" className="rounded-lg p-2 text-secondary hover:bg-page"><LogOut className="h-4 w-4" aria-hidden /></button>
           </div>
@@ -139,9 +159,10 @@ export default function Layout() {
           ))}
         </nav>
         <div className="frost sticky top-0 z-20 hidden items-center justify-end gap-3 border-x-0 border-t-0 px-8 py-3 lg:flex">
+          <NotificationBell />
           <span className="text-sm text-secondary">Signed in as <b className="font-semibold text-heading">{user.email}</b></span>
         </div>
-        <main className="mx-auto max-w-[1300px] p-4 sm:p-6 lg:p-8"><AccessBanner pendingRole={pendingRole} notice={access.notice} dismiss={access.dismiss} /><Outlet /></main>
+        <main className="mx-auto max-w-[1300px] p-4 sm:p-6 lg:p-8"><VerifyBanner /><AccessBanner pendingRole={pendingRole} notice={access.notice} dismiss={access.dismiss} /><Outlet /></main>
       </div>
     </div>
   )

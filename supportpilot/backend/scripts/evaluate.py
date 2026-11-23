@@ -9,6 +9,7 @@ from app import pipeline
 from app.config import BACKEND_DIR
 from app.db.repo import SQLiteRepository
 from app.services.knowledge import get_knowledge
+from scripts.eval_queries import EXTRA_POSITIVE, NEGATIVE as EXTRA_NEGATIVE
 
 # (query, expected article title). Phrased like real tickets, not copied from the articles.
 POSITIVE = [
@@ -29,8 +30,8 @@ POSITIVE = [
     ("I think my computer has ransomware, files are encrypted", "Suspected Malware or Ransomware"),
     ("VPN is extremely slow when I am remote", "VPN Slow Performance"),
 ]
-NEGATIVE = ["our staging kubernetes pod OOMKilled repeatedly", "how do I book a meeting room for tomorrow",
-            "SAP invoice posting error in finance module", "need a new office chair", "the coffee machine is broken"]
+POSITIVE += EXTRA_POSITIVE
+NEGATIVE = EXTRA_NEGATIVE
 
 
 def main():

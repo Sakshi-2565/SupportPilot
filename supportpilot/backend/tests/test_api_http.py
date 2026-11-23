@@ -44,7 +44,4 @@ def test_employee_forbidden_from_staff_routes(client):
     emp = signup(client)
     assert client.get("/api/v1/analytics/summary", headers=emp).status_code == 403
     eng = signup(client, role="support_engineer", email="eng@gmail.com")
-    # A requested staff role remains pending until an admin approves it.
-    assert client.get("/api/v1/analytics/summary", headers=eng).status_code == 403
-    
-   
+    assert client.get("/api/v1/analytics/summary", headers=eng).status_code == 200

@@ -1,0 +1,68 @@
+# Render Blueprint: one API + one static site. Dashboard > New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: supportpilot-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: LLM_PROVIDER
+        value: groq             # offline = no AI model (templates only)
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL_NAME
+        value: openai/gpt-oss-120b
+      - key: JIRA_BASE_URL
+        sync: false
+      - key: JIRA_EMAIL
+        sync: false
+      - key: JIRA_API_TOKEN
+        sync: false
+      - key: JIRA_PROJECT_KEY
+        value: SUP
+      - key: IMAP_HOST
+        value: imap.gmail.com
+      - key: IMAP_USER
+        sync: false
+      - key: IMAP_PASSWORD
+        sync: false
+      # Sending email: Render's free plan blocks SMTP ports 25/465/587, so leave SMTP_* empty on the free plan.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: REPORT_ENABLED
+        value: "false"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: APP_URL
+        sync: false             # same as the static site URL; needed for the links in reset / verification emails
+      - key: CORS_ORIGINS
+        sync: false             # your static site URL, e.g. https://supportpilot-web.onrender.com
+
+  - type: web
+    name: supportpilot-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite           # lets /tickets, /signin etc. work on refresh
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false             # your API URL, e.g. https://supportpilot-api.onrender.com

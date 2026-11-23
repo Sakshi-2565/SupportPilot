@@ -91,11 +91,11 @@ _FAILS: dict[str, list[float]] = defaultdict(list)
 MAX_FAILS, WINDOW_S = 5, 15 * 60
 
 
-def check_rate_limit(key: str) -> None:
+def check_rate_limit(key: str, limit: int = MAX_FAILS) -> None:
     now = time.time()
     _FAILS[key] = [t for t in _FAILS[key] if now - t < WINDOW_S]
-    if len(_FAILS[key]) >= MAX_FAILS:
-        raise HTTPException(429, "Too many failed sign-in attempts. Try again in 15 minutes.")
+    if len(_FAILS[key]) >= limit:
+        raise HTTPException(429, "Too many attempts. Try again in 15 minutes.")
 
 
 def record_failure(key: str) -> None:
@@ -114,6 +114,8 @@ def current_user(authorization: Optional[str] = Header(None)) -> dict[str, Any]:
     user = get_repo().get("users", payload["sub"])
     if not user:
         raise HTTPException(401, "This account no longer exists. Please sign in again.")
+    if int(payload.get("iat") or 0) < int(user.get("pw_changed_at") or 0):
+        raise HTTPException(401, "Your password was changed. Please sign in again.")
     return public_user(user)
 
 

@@ -5,7 +5,7 @@ export default function Settings() {
   const { data, error, loading, reload } = useApi(() => api.health(), [])
   const rows = data && [
     ['Database', data.database], ['Knowledge search', data.retrieval], ['Language model', `${data.llm_provider} (${data.llm_model})`],
-    ['Category model', data.category_model_loaded ? 'Loaded' : 'Missing: run python -m ml.train_category'], ['Jira', data.jira_mode], ['Email', data.email_mode],
+    ['Category model', data.category_model_loaded ? 'Loaded' : 'Missing: run python -m ml.train_category'], ['Jira', data.jira_configured ? 'Configured' : 'Not configured'], ['Email (sending)', data.email_configured ? 'Configured' : 'Not configured'], ['Email (incoming)', data.inbox_configured ? 'Configured' : 'Not configured'],
   ]
   return (
     <>

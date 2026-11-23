@@ -12,7 +12,7 @@ class TicketCreate(BaseModel):
     subject: str = Field(..., min_length=5, max_length=200)
     description: str = Field(..., min_length=10, max_length=5000)
     department: Optional[str] = Field(None, max_length=100)
-    source: Literal["portal", "email", "service_desk"] = "portal"
+    source: Literal["portal", "email", "service_desk", "voice"] = "portal"
     # Optional business context; inferred from the text when omitted.
     business_impact: Optional[Literal["critical", "high", "medium", "low"]] = None
     affected_users: Optional[int] = Field(None, ge=1, le=1_000_000)
@@ -42,7 +42,7 @@ class SearchRequest(BaseModel):
 
 
 class StatusUpdate(BaseModel):
-    status: Literal["Open", "In Progress", "Escalated", "AI Resolved", "Resolved", "Closed"]
+    status: Literal["Open", "In Progress", "Escalated", "Awaiting Requester", "AI Resolved", "Resolved", "Closed"]
     note: Optional[str] = Field(None, max_length=1000)
     performed_by: str = "support_engineer"
 
@@ -73,3 +73,76 @@ class SignupRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(..., pattern=EMAIL_PATTERN, max_length=200)
     password: str = Field(..., min_length=1, max_length=128)
+
+
+class EmailOnly(BaseModel):
+    email: str = Field(..., pattern=EMAIL_PATTERN, max_length=200)
+
+
+class TokenOnly(BaseModel):
+    token: str = Field(..., min_length=20, max_length=200)
+
+
+class ResetRequest(BaseModel):
+    token: str = Field(..., min_length=20, max_length=200)
+    password: str = Field(..., min_length=8, max_length=128)
+
+
+class AttachmentUpload(BaseModel):
+    filename: str = Field(..., min_length=1, max_length=200)
+    data_b64: str = Field(..., min_length=4, max_length=12_000_000)
+
+
+class SimilarRequest(BaseModel):
+    subject: str = Field("", max_length=300)
+    description: str = Field("", max_length=8000)
+
+
+class ArticleSubmit(BaseModel):
+    title: str = Field(..., min_length=5, max_length=120)
+    content: str = Field(..., min_length=40, max_length=4000)
+    category: str = Field(..., max_length=40)
+    ticket_id: Optional[str] = Field(None, max_length=64)
+
+
+class ArticleDecision(BaseModel):
+    note: Optional[str] = Field(None, max_length=300)
+
+
+class IncidentCreate(BaseModel):
+    title: str = Field(..., min_length=5, max_length=150)
+    description: str = Field("", max_length=2000)
+    severity: Literal["Low", "Medium", "High", "Critical"] = "High"
+    ticket_ids: list[str] = Field(default_factory=list, max_length=200)
+
+
+class IncidentTicket(BaseModel):
+    ticket_id: str = Field(..., min_length=3, max_length=64)
+
+
+class IncidentText(BaseModel):
+    body: str = Field(..., min_length=3, max_length=2000)
+
+
+class CommentCreate(BaseModel):
+    body: str = Field(..., min_length=1, max_length=5000)
+    internal: bool = False
+    request_info: bool = False  # staff only: ask the requester for details (status becomes "Awaiting Requester")
+
+
+class AssignRequest(BaseModel):
+    assignee_id: Optional[str] = Field(None, max_length=64)  # None = unassign; "me" = the caller
+
+
+class FeedbackRequest(BaseModel):
+    outcome: Literal["fixed", "need_help"]
+    rating: Optional[int] = Field(None, ge=1, le=5)
+    comment: Optional[str] = Field(None, max_length=2000)
+
+
+class ReopenRequest(BaseModel):
+    reason: str = Field(..., min_length=3, max_length=1000)
+
+
+class SuggestionReview(BaseModel):
+    decision: Literal["approve", "reject"]

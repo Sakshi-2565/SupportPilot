@@ -1,4 +1,3 @@
-"""Shared agent plumbing: context object and a runner that records every agent run."""
 from __future__ import annotations
 
 import time
@@ -14,10 +13,10 @@ class AgentContext:
     ticket: dict[str, Any]
     classification: dict[str, Any]
     triage: dict[str, Any]
-    ticket_input: Any = None            # rag_pipeline.schemas.TicketInput
+    ticket_input: Any = None       
     diagnosis: dict[str, Any] = field(default_factory=dict)
-    docs: list = field(default_factory=list)          # RetrievedDocument list
-    rag: Optional[Any] = None                          # RAGResponse
+    docs: list = field(default_factory=list)         
+    rag: Optional[Any] = None                       
     decision: dict[str, Any] = field(default_factory=dict)
     confidence: float = 0.0
 
@@ -25,12 +24,11 @@ class AgentContext:
 class Agent:
     name = "Agent"
 
-    def run(self, ctx: AgentContext) -> dict[str, Any]:  # pragma: no cover - interface
+    def run(self, ctx: AgentContext) -> dict[str, Any]: 
         raise NotImplementedError
 
 
 def run_agent(agent: Agent, ctx: AgentContext, repo: Repository) -> dict[str, Any]:
-    """Execute one agent, time it and persist an agent_runs row. Errors never crash the pipeline."""
     started = now_iso()
     t0 = time.perf_counter()
     try:

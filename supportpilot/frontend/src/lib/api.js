@@ -51,6 +51,62 @@ export const api = {
   search: (query, top_k = 3) => request('/api/v1/knowledge/search', { method: 'POST', body: { query, top_k } }),
   ragResolve: (b) => request('/api/v1/rag/resolve', { method: 'POST', body: b }),
   agentRuns: (limit = 60) => request(`/api/v1/agents/runs?limit=${limit}`),
+  addComment: (id, b) => request(`/api/v1/tickets/${encodeURIComponent(id)}/comments`, { method: 'POST', body: b }),
+  assign: (id, assignee_id) => request(`/api/v1/tickets/${encodeURIComponent(id)}/assign`, { method: 'POST', body: { assignee_id } }),
+  feedback: (id, b) => request(`/api/v1/tickets/${encodeURIComponent(id)}/feedback`, { method: 'POST', body: b }),
+  reopen: (id, reason) => request(`/api/v1/tickets/${encodeURIComponent(id)}/reopen`, { method: 'POST', body: { reason } }),
+  reviewSuggestion: (id, decision) => request(`/api/v1/tickets/${encodeURIComponent(id)}/suggestion/review`, { method: 'POST', body: { decision } }),
+  staff: () => request('/api/v1/staff'),
+  notifications: () => request('/api/v1/me/notifications'),
+  readNotifications: () => request('/api/v1/me/notifications/read', { method: 'POST' }),
+  readNotification: (id) => request(`/api/v1/me/notifications/${encodeURIComponent(id)}/read`, { method: 'POST' }),
+  sweep: () => request('/api/v1/tracking/sweep', { method: 'POST' }),
   integrations: () => request('/api/v1/integrations'),
+  checkIntegrations: () => request('/api/v1/integrations/check', { method: 'POST' }),
+  retryIntegrations: () => request('/api/v1/integrations/retry', { method: 'POST' }),
+  pollInbox: () => request('/api/v1/inbox/poll', { method: 'POST' }),
   analytics: () => request('/api/v1/analytics/summary'),
+  reportSummary: (days) => request(`/api/v1/reports/summary?days=${days}`),
+  reportSend: (days) => request(`/api/v1/reports/send?days=${days}`, { method: 'POST' }),
+  reportHistory: () => request('/api/v1/reports/history'),
+  // --- accounts
+  forgotPassword: (email) => request('/api/v1/auth/forgot-password', { method: 'POST', body: { email }, auth: false }),
+  resetPassword: (token, password) => request('/api/v1/auth/reset-password', { method: 'POST', body: { token, password }, auth: false }),
+  verifyEmail: (token) => request('/api/v1/auth/verify-email', { method: 'POST', body: { token }, auth: false }),
+  resendVerification: (email) => request('/api/v1/auth/resend-verification', { method: 'POST', body: { email }, auth: false }),
+  adminUsers: () => request('/api/v1/admin/users'),
+  resetLink: (id) => request(`/api/v1/admin/users/${encodeURIComponent(id)}/reset-link`, { method: 'POST' }),
+  markVerified: (id) => request(`/api/v1/admin/users/${encodeURIComponent(id)}/verify`, { method: 'POST' }),
+  // --- ticket extras
+  similar: (subject, description) => request('/api/v1/tickets/similar', { method: 'POST', body: { subject, description } }),
+  uploadAttachment: (id, filename, data_b64) => request(`/api/v1/tickets/${encodeURIComponent(id)}/attachments`, { method: 'POST', body: { filename, data_b64 } }),
+  getAttachment: (id, aid) => request(`/api/v1/tickets/${encodeURIComponent(id)}/attachments/${encodeURIComponent(aid)}`),
+  deleteAttachment: (id, aid) => request(`/api/v1/tickets/${encodeURIComponent(id)}/attachments/${encodeURIComponent(aid)}`, { method: 'DELETE' }),
+  draftReply: (id) => request(`/api/v1/tickets/${encodeURIComponent(id)}/draft-reply`, { method: 'POST' }),
+  articleDraft: (id) => request(`/api/v1/tickets/${encodeURIComponent(id)}/article-draft`, { method: 'POST' }),
+  // --- knowledge-base articles from solved tickets
+  kbArticles: (status = 'pending') => request(`/api/v1/articles?status=${status}`),
+  kbSubmit: (b) => request('/api/v1/articles', { method: 'POST', body: b }),
+  kbPublish: (id, note) => request(`/api/v1/articles/${encodeURIComponent(id)}/publish`, { method: 'POST', body: { note } }),
+  kbReject: (id, note) => request(`/api/v1/articles/${encodeURIComponent(id)}/reject`, { method: 'POST', body: { note } }),
+  // --- major incidents
+  incidents: () => request('/api/v1/incidents'),
+  incident: (id) => request(`/api/v1/incidents/${encodeURIComponent(id)}`),
+  createIncident: (b) => request('/api/v1/incidents', { method: 'POST', body: b }),
+  incidentSuggestions: (id) => request(`/api/v1/incidents/${encodeURIComponent(id)}/suggestions`),
+  incidentAdd: (id, ticket_id) => request(`/api/v1/incidents/${encodeURIComponent(id)}/tickets`, { method: 'POST', body: { ticket_id } }),
+  incidentRemove: (id, tid) => request(`/api/v1/incidents/${encodeURIComponent(id)}/tickets/${encodeURIComponent(tid)}`, { method: 'DELETE' }),
+  incidentUpdate: (id, body) => request(`/api/v1/incidents/${encodeURIComponent(id)}/updates`, { method: 'POST', body: { body } }),
+  incidentResolve: (id, body) => request(`/api/v1/incidents/${encodeURIComponent(id)}/resolve`, { method: 'POST', body: { body } }),
+  // --- audit log (admin)
+  audit: (params = {}) => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== '' && v != null)).toString()
+    return request(`/api/v1/audit${q ? `?${q}` : ''}`)
+  },
+  auditCsv: async (params = {}) => {
+    const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString()
+    const res = await fetch(`${BASE}/api/v1/audit/export.csv${q ? `?${q}` : ''}`, { headers: { Authorization: `Bearer ${token}` } })
+    if (!res.ok) throw new ApiError('Could not export the audit log.', res.status)
+    return res.blob()
+  },
 }

@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Send, Loader2, ChevronDown, Clock, BookOpen } from 'lucide-react'
+import { Send, Loader2, ChevronDown, Clock, BookOpen, Mic, Square, Copy } from 'lucide-react'
 import { api } from '../lib/api'
 import { pct } from '../lib/format'
 import { Badge, Card, PageHeader, useDebounced } from '../components/ui.jsx'
 import { ScoreRing } from '../components/charts.jsx'
+import { AttachPicker, readAsBase64 } from '../components/Attachments.jsx'
 import { LEVEL_HEX, LEVEL_TONE } from '../lib/format'
 import { useAuth } from '../lib/auth.jsx'
+
+const SR = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : null
+const LANGS = [['en-IN', 'English (India)'], ['en-US', 'English (US)'], ['en-GB', 'English (UK)'], ['hi-IN', 'Hindi'], ['kn-IN', 'Kannada'], ['ta-IN', 'Tamil'], ['te-IN', 'Telugu'], ['mr-IN', 'Marathi']]
+const tidy = (t) => t.replace(/\s+/g, ' ').trim()
+const firstSentence = (t) => { const x = tidy(t).split(/(?<=[.!?])\s/)[0] || ''; return x.length > 90 ? `${x.slice(0, 87).trim()}...` : x }
 
 export default function NewTicket() {
   const nav = useNavigate()
@@ -17,6 +23,39 @@ export default function NewTicket() {
   const [live, setLive] = useState({ state: 'idle', data: null, error: null })
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
+  const [spoken, setSpoken] = useState(false)
+  const [files, setFiles] = useState([])
+  const [dup, setDup] = useState(null)
+  const [lang, setLang] = useState('en-IN')
+  const [listening, setListening] = useState(false)
+  const [interim, setInterim] = useState('')
+  const [voiceErr, setVoiceErr] = useState(null)
+  const rec = useRef(null)
+  useEffect(() => () => rec.current?.abort?.(), [])
+
+  function stopVoice() { rec.current?.stop?.() }
+  function startVoice() {
+    setVoiceErr(null)
+    const r = new SR()
+    r.lang = lang; r.continuous = true; r.interimResults = true
+    r.onresult = (ev) => {
+      let fin = '', tmp = ''
+      for (let i = ev.resultIndex; i < ev.results.length; i += 1) {
+        const text = ev.results[i][0].transcript
+        if (ev.results[i].isFinal) fin += text; else tmp += text
+      }
+      setInterim(tmp)
+      if (fin) {
+        setSpoken(true)
+        setF((s) => { const description = tidy(`${s.description} ${fin}`); return { ...s, description, subject: s.subject || firstSentence(description) } })
+      }
+    }
+    r.onerror = (ev) => setVoiceErr(ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Microphone access was blocked. Allow it in the browser address bar and try again.' : ev.error === 'no-speech' ? 'No speech heard. Try again closer to the microphone.' : `Voice input stopped (${ev.error}).`)
+    r.onend = () => { setListening(false); setInterim('') }
+    rec.current = r
+    try { r.start(); setListening(true) } catch { setVoiceErr('Could not start the microphone.') }
+  }
+
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }))
 
   const probe = useDebounced(JSON.stringify([f.subject, f.description, f.business_impact, f.affected_users, f.service_criticality]), 500)
@@ -36,15 +75,28 @@ export default function NewTicket() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [probe])
 
+  // Duplicate warning: is there already an open ticket for this problem?
+  useEffect(() => {
+    if ((f.subject + f.description).trim().length < 12) { setDup(null); return undefined }
+    let alive = true
+    api.similar(f.subject, f.description).then((r) => { if (alive) setDup(r) }).catch(() => { if (alive) setDup(null) })
+    return () => { alive = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [probe])
+
   async function submit(e) {
     e.preventDefault()
     setSubmitting(true); setError(null)
     try {
       const res = await api.createTicket({
-        subject: f.subject, description: f.description, source: 'portal', business_impact: f.business_impact || null,
+        subject: f.subject, description: f.description, source: spoken ? 'voice' : 'portal', business_impact: f.business_impact || null,
         affected_users: f.affected_users ? Number(f.affected_users) : null, service_criticality: f.service_criticality || null,
       })
-      nav(`/tickets/${res.ticket.ticket_id}?new=1`)
+      let failed = 0
+      for (const file of files) {
+        try { await api.uploadAttachment(res.ticket.ticket_id, file.name, await readAsBase64(file)) } catch { failed += 1 }
+      }
+      nav(`/tickets/${res.ticket.ticket_id}?new=1${failed ? '&files=failed' : ''}`)
     } catch (err) { setError(err); setSubmitting(false) }
   }
 
@@ -56,7 +108,27 @@ export default function NewTicket() {
         <form onSubmit={submit} className="glass space-y-4 p-5 sm:p-6">
           <p className="rounded-xl bg-page px-3.5 py-2.5 text-sm text-secondary">Filing as <b className="text-heading">{user.name}</b> ({user.email}). Updates will be emailed here.</p>
           <div><label className="label" htmlFor="s">What’s wrong?</label><input id="s" className="field" required minLength={5} maxLength={200} value={f.subject} onChange={set('subject')} placeholder="e.g. VPN keeps disconnecting" /></div>
-          <div><label className="label" htmlFor="x">Details</label><textarea id="x" className="field min-h-[130px]" required minLength={10} maxLength={5000} value={f.description} onChange={set('description')} placeholder="When did it start? Any error message? How many people are affected?" /></div>
+          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-page px-3.5 py-2.5" data-testid="voice">
+            {SR ? (<>
+              <button type="button" onClick={listening ? stopVoice : startVoice} aria-pressed={listening} className={listening ? 'btn-primary' : 'btn-ghost'}>
+                {listening ? <><Square className="h-4 w-4" aria-hidden /> Stop</> : <><Mic className="h-4 w-4" aria-hidden /> Speak the problem</>}
+              </button>
+              <label className="sr-only" htmlFor="lang">Spoken language</label>
+              <select id="lang" className="field !w-auto" value={lang} onChange={(e) => setLang(e.target.value)} disabled={listening}>{LANGS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+              <span className="muted text-xs" aria-live="polite">{listening ? 'Listening... your words appear below. Check them, then submit.' : 'Your browser turns speech into text. It may send the audio to its provider (Google for Chrome, Microsoft for Edge).'}</span>
+            </>) : <span className="muted text-sm">Voice input is not available in this browser. Use Chrome or Edge, or type below.</span>}
+          </div>
+          {voiceErr && <p role="alert" className="text-sm text-status-critical">{voiceErr}</p>}
+          <div><label className="label" htmlFor="x">Details</label><textarea id="x" className="field min-h-[130px]" required minLength={10} maxLength={5000} value={f.description} onChange={set('description')} placeholder="When did it start? Any error message? How many people are affected?" />{interim && <p className="muted mt-1 text-sm italic" data-testid="interim">{interim}</p>}</div>
+          {dup && (dup.own.length > 0 || dup.others > 0) && (
+            <div role="status" data-testid="dup-warning" className="rounded-xl border border-status-medium/40 bg-status-medium/10 p-3.5 text-sm text-heading">
+              <p className="font-medium">This may already be reported.</p>
+              {dup.own.map((t) => <p key={t.ticket_id} className="mt-1">You already have an open ticket: <Link className="font-semibold text-primary-hover underline" to={`/tickets/${t.ticket_id}`}>{t.subject}</Link> <span className="muted">({t.status})</span></p>)}
+              {dup.others > 0 && <p className="mt-1">{dup.others} other {dup.others === 1 ? 'person has' : 'people have'} reported something similar. The team can see the pattern, so you do not need to wait for a second ticket.</p>}
+              <p className="muted mt-1 text-xs">If yours is a different problem, just submit it.</p>
+            </div>
+          )}
+          <AttachPicker files={files} setFiles={setFiles} disabled={submitting} />
 
           <button type="button" onClick={() => setAdv(!adv)} aria-expanded={adv} className="flex items-center gap-1.5 text-sm font-medium text-secondary hover:text-heading">
             <ChevronDown className={`h-4 w-4 transition-transform ${adv ? 'rotate-180' : ''}`} aria-hidden /> Business impact <span className="muted font-normal">(optional, otherwise inferred)</span>

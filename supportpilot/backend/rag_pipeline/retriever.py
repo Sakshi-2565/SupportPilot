@@ -245,12 +245,27 @@ class InMemoryKnowledgeRetriever(BaseKnowledgeRetriever):
         self.documents = documents if documents is not None else _load_prepared_chunks()
 
     @staticmethod
+    def _stem(token: str) -> str:
+        # Light suffix stripping so "drops"/"dropped"/"dropping" match "drop".
+        if len(token) <= 4 or not token.isalpha():
+            return token
+        for suffix in ("ing", "ed", "es", "s"):
+            if token.endswith(suffix) and len(token) - len(suffix) >= 4:
+                token = token[: -len(suffix)]
+                break
+        if len(token) > 4 and token[-1] == token[-2] and token[-1] not in "ls":
+            token = token[:-1]
+        return token
+
+    @staticmethod
     def _tokenize(text: str) -> set[str]:
         # Use specific terms so generic ticket language cannot make an unrelated
         # KB article appear relevant in the CSV fallback.
         tokens = set(re.findall(r"\b[a-zA-Z0-9_\-\.]{2,}\b", text.lower()))
         normalized = {
-            InMemoryKnowledgeRetriever._TERM_NORMALIZATION.get(token, token)
+            InMemoryKnowledgeRetriever._stem(
+                InMemoryKnowledgeRetriever._TERM_NORMALIZATION.get(token, token)
+            )
             for token in tokens
         }
         return normalized - InMemoryKnowledgeRetriever._STOP_WORDS

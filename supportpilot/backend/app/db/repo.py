@@ -1,9 +1,3 @@
-"""
-Storage layer. One tiny generic interface with two backends:
-  * SQLiteRepository   - local dev, tests, and the Milestone-1 spec ("store in SQLite")
-  * SupabaseRepository - production (Postgres via supabase-py); schema in supabase/migrations
-Both expose: insert / get / update / list / count, keyed by each table's primary key.
-"""
 from __future__ import annotations
 
 import json
@@ -17,13 +11,24 @@ from typing import Any, Optional, Protocol
 PRIMARY_KEYS = {
     "users": "user_id", "tickets": "ticket_id", "ticket_responses": "response_id",
     "knowledge_base": "article_id", "escalations": "escalation_id", "jira_tickets": "jira_id",
-    "activity_logs": "log_id", "agent_runs": "run_id", "notifications": "notification_id", "role_requests": "request_id",
+    "activity_logs": "log_id", "agent_runs": "run_id", "notifications": "notification_id", "role_requests": "request_id", "inbound_emails": "message_id",
+    "ticket_comments": "comment_id", "ticket_feedback": "feedback_id", "user_notifications": "notif_id", "report_runs": "run_id",
+    "audit_log": "audit_id", "auth_tokens": "token_hash", "ticket_attachments": "attachment_id", "attachment_blobs": "attachment_id",
+    "kb_articles": "article_id", "incidents": "incident_id", "incident_updates": "update_id",
 }
 JSON_COLUMNS = {
     "ticket_responses": {"steps", "sources", "retrieved"},
-    "activity_logs": {"details"}, "agent_runs": {"input", "output"},
+    "activity_logs": {"details"}, "agent_runs": {"input", "output"}, "report_runs": {"recipients", "summary"}, "audit_log": {"details"},
 }
-BOOL_COLUMNS = {"ticket_responses": {"grounded"}}
+BOOL_COLUMNS = {"users": {"email_verified"}, "ticket_responses": {"grounded"}, "ticket_comments": {"is_internal"}, "user_notifications": {"is_read"}}
+
+TICKET_EXTRA_COLUMNS = {
+    "assigned_to": "TEXT", "assigned_name": "TEXT", "assigned_at": "TEXT", "first_response_at": "TEXT",
+    "response_due_at": "TEXT", "resolution_due_at": "TEXT", "answer_tier": "TEXT", "reopen_count": "INTEGER DEFAULT 0",
+    "closed_at": "TEXT", "feedback_outcome": "TEXT", "rating": "INTEGER", "sla_warned": "INTEGER DEFAULT 0", "sla_breach_notified": "INTEGER DEFAULT 0", "escalation_level": "INTEGER DEFAULT 0", "incident_id": "TEXT",
+}
+USER_EXTRA_COLUMNS = {"email_verified": "INTEGER DEFAULT 1", "pw_changed_at": "INTEGER"}
+RESPONSE_EXTRA_COLUMNS = {"answer_tier": "TEXT", "review_status": "TEXT", "reviewed_by": "TEXT", "reviewed_at": "TEXT"}
 
 SQLITE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (user_id TEXT PRIMARY KEY, name TEXT, email TEXT UNIQUE, department TEXT, role TEXT DEFAULT 'employee', password_hash TEXT, created_at TEXT);
@@ -40,6 +45,22 @@ CREATE TABLE IF NOT EXISTS activity_logs (log_id TEXT PRIMARY KEY, ticket_id TEX
 CREATE TABLE IF NOT EXISTS agent_runs (run_id TEXT PRIMARY KEY, ticket_id TEXT, agent_name TEXT, status TEXT, input TEXT, output TEXT, duration_ms REAL, started_at TEXT);
 CREATE TABLE IF NOT EXISTS role_requests (request_id TEXT PRIMARY KEY, user_id TEXT, requested_role TEXT, status TEXT DEFAULT 'pending', reviewed_by TEXT, created_at TEXT, reviewed_at TEXT);
 CREATE TABLE IF NOT EXISTS notifications (notification_id TEXT PRIMARY KEY, ticket_id TEXT, recipient TEXT, subject TEXT, body TEXT, channel TEXT, status TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS inbound_emails (message_id TEXT PRIMARY KEY, ticket_id TEXT, sender TEXT, subject TEXT, outcome TEXT, received_at TEXT);
+CREATE TABLE IF NOT EXISTS ticket_comments (comment_id TEXT PRIMARY KEY, ticket_id TEXT, author_id TEXT, author_name TEXT, author_role TEXT, body TEXT, is_internal INTEGER DEFAULT 0, via TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS ticket_feedback (feedback_id TEXT PRIMARY KEY, ticket_id TEXT, user_id TEXT, outcome TEXT, rating INTEGER, comment TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS user_notifications (notif_id TEXT PRIMARY KEY, user_id TEXT, ticket_id TEXT, kind TEXT, title TEXT, body TEXT, is_read INTEGER DEFAULT 0, created_at TEXT);
+CREATE TABLE IF NOT EXISTS report_runs (run_id TEXT PRIMARY KEY, period_start TEXT, period_end TEXT, days INTEGER, recipients TEXT, status TEXT, summary TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS audit_log (audit_id TEXT PRIMARY KEY, at TEXT, actor_id TEXT, actor_name TEXT, actor_role TEXT, action TEXT, target_type TEXT, target_id TEXT, details TEXT, ip TEXT);
+CREATE TABLE IF NOT EXISTS auth_tokens (token_hash TEXT PRIMARY KEY, user_id TEXT, kind TEXT, expires_at TEXT, used_at TEXT, created_at TEXT);
+CREATE TABLE IF NOT EXISTS ticket_attachments (attachment_id TEXT PRIMARY KEY, ticket_id TEXT, user_id TEXT, uploader_name TEXT, filename TEXT, content_type TEXT, size INTEGER, created_at TEXT, removed_at TEXT);
+CREATE TABLE IF NOT EXISTS attachment_blobs (attachment_id TEXT PRIMARY KEY, data_b64 TEXT);
+CREATE TABLE IF NOT EXISTS kb_articles (article_id TEXT PRIMARY KEY, title TEXT, content TEXT, category TEXT, source_ticket_id TEXT, status TEXT, drafted_by TEXT, drafted_name TEXT, reviewed_by TEXT, review_note TEXT, created_at TEXT, reviewed_at TEXT);
+CREATE TABLE IF NOT EXISTS incidents (incident_id TEXT PRIMARY KEY, title TEXT, description TEXT, severity TEXT, status TEXT DEFAULT 'open', created_by TEXT, created_by_name TEXT, created_at TEXT, resolved_at TEXT, last_update TEXT, last_update_at TEXT);
+CREATE TABLE IF NOT EXISTS incident_updates (update_id TEXT PRIMARY KEY, incident_id TEXT, author_name TEXT, body TEXT, created_at TEXT);
+CREATE INDEX IF NOT EXISTS idx_audit_at ON audit_log(at);
+CREATE INDEX IF NOT EXISTS idx_attach_ticket ON ticket_attachments(ticket_id);
+CREATE INDEX IF NOT EXISTS idx_comments_ticket ON ticket_comments(ticket_id);
+CREATE INDEX IF NOT EXISTS idx_unotif_user ON user_notifications(user_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
 CREATE INDEX IF NOT EXISTS idx_tickets_created ON tickets(created_at);
 CREATE INDEX IF NOT EXISTS idx_logs_ticket ON activity_logs(ticket_id);
@@ -51,7 +72,6 @@ def now_iso() -> str:
 
 
 def public_user(user: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
-    """A user record that is safe to send to a client (never includes the password hash)."""
     if not user:
         return None
     return {k: v for k, v in user.items() if k != "password_hash"}
@@ -62,7 +82,6 @@ def new_id(prefix: str) -> str:
 
 
 def new_ticket_id() -> str:
-    """Human-friendly unique ticket id, e.g. TKT-20261105-3F9A1C."""
     return f"TKT-{datetime.now(timezone.utc):%Y%m%d}-{uuid.uuid4().hex[:6].upper()}"
 
 
@@ -88,11 +107,15 @@ class SQLiteRepository:
         with self._lock:
             self._conn.executescript(SQLITE_SCHEMA)
             cols = {r[1] for r in self._conn.execute("PRAGMA table_info(users)")}
-            if "password_hash" not in cols:  # upgrade a database created before auth existed
+            if "password_hash" not in cols: 
                 self._conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
+            for table, extra in (("tickets", TICKET_EXTRA_COLUMNS), ("ticket_responses", RESPONSE_EXTRA_COLUMNS), ("users", USER_EXTRA_COLUMNS)):
+                have = {r[1] for r in self._conn.execute(f"PRAGMA table_info({table})")}
+                for col, typ in extra.items():
+                    if col not in have:
+                        self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
             self._conn.commit()
 
-    # --- (de)serialisation of JSON / bool columns ---
     @staticmethod
     def _encode(table: str, row: dict[str, Any]) -> dict[str, Any]:
         out = dict(row)
@@ -170,7 +193,7 @@ class SupabaseRepository:
     backend = "supabase"
 
     def __init__(self, url: str, key: str):
-        from supabase import create_client  # imported lazily so SQLite mode needs no SDK
+        from supabase import create_client 
 
         self._sb = create_client(url, key)
 
@@ -218,6 +241,5 @@ def get_repo() -> Repository:
 
 
 def set_repo(repo: Optional[Repository]) -> None:
-    """Swap the repository (used by tests)."""
     global _repo
     _repo = repo
