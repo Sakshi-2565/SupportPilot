@@ -1,9 +1,9 @@
-"""The four SupportPilot agents (Milestone 3)."""
 from __future__ import annotations
 
 import re
 from typing import Any
 
+from .. import answers
 from ..config import settings
 from ..services.knowledge import KnowledgeService
 from .base import Agent, AgentContext
@@ -34,6 +34,7 @@ class DiagnosisAgent(Agent):
             "category": category, "category_confidence": ctx.classification["confidence"],
             "severity": ctx.triage["severity"], "priority": ctx.triage["priority"],
             "error_codes": codes, "scope": scope, "affected_users": users,
+            "restricted": answers.restricted_reason(category, ctx.triage["severity"], text),
             "query": f"{category} {ctx.ticket['subject']} {ctx.ticket['description']}"[:600],
             "summary": (f"{category} issue, {ctx.triage['severity']} severity, scope: {scope}"
                         + (f", error codes: {', '.join(codes)}" if codes else "") + "."),
@@ -56,13 +57,16 @@ class KnowledgeRetrievalAgent(Agent):
 
 
 class ResolutionAgent(Agent):
-    """Generates a grounded, cited, step-by-step answer with the team's RAG pipeline."""
     name = "Resolution Agent"
 
     def __init__(self, knowledge: KnowledgeService):
         self.kb = knowledge
 
     def run(self, ctx: AgentContext) -> dict[str, Any]:
+        restricted = ctx.diagnosis.get("restricted")
+        if restricted: 
+            ctx.rag = None
+            return {"skipped": True, "restricted": True, "reason": restricted, "grounded": False, "confidence": 0.0, "steps": 0, "sources": []}
         ctx.rag = self.kb.resolve(ctx.ticket_input, docs=ctx.docs)
         g = ctx.rag.grounding
         cat_conf = ctx.classification["confidence"]
@@ -73,13 +77,15 @@ class ResolutionAgent(Agent):
 
 
 class EscalationAgent(Agent):
-    """Decides whether a human must take over, and which team gets it."""
     name = "Escalation Agent"
 
     def run(self, ctx: AgentContext) -> dict[str, Any]:
         reasons: list[str] = []
         g = ctx.rag.grounding if ctx.rag else None
-        if g is None or g.needs_escalation:
+        restricted = ctx.diagnosis.get("restricted")
+        if restricted:
+            reasons.append(restricted)
+        elif g is None or g.needs_escalation:
             reasons.append((g.escalation_reason if g else None) or "No verified resolution could be generated.")
         if ctx.classification["category"] == "Security":
             reasons.append("Security incidents always require human review.")

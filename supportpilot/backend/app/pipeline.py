@@ -5,9 +5,11 @@ from typing import Any, Optional
 
 from rag_pipeline.schemas import TicketInput
 
-from .agents.agents import DiagnosisAgent, EscalationAgent, KnowledgeRetrievalAgent, ResolutionAgent
+from . import answers, tracking
+from .agents.agents import TEAM_BY_CATEGORY, DiagnosisAgent, EscalationAgent, KnowledgeRetrievalAgent, ResolutionAgent
 from .agents.base import AgentContext, run_agent
 from .db.repo import Repository, new_id, new_ticket_id, now_iso, public_user
+from .integrations.errors import IntegrationError
 from .integrations.jira import JiraClient
 from .integrations.notifier import Notifier
 from .services.classifier import get_classifier
@@ -15,9 +17,17 @@ from .services.knowledge import get_knowledge
 from .services.triage import get_triage
 
 
-def log(repo: Repository, ticket_id: str, action: str, by: str = "system", details: Optional[dict] = None) -> None:
-    repo.insert("activity_logs", {"log_id": new_id("LOG"), "ticket_id": ticket_id, "action": action,
-                                  "performed_by": by, "details": details or {}, "timestamp": now_iso()})
+log = tracking.log  # single implementation, kept under this name for existing callers
+
+
+def sync_jira(repo: Repository, ticket_id: str, status: str, comment: Optional[str] = None) -> Optional[str]:
+    """Move the ticket's Jira issue. Never raises: a Jira outage must not break ticket handling. Returns an error message or None."""
+    try:
+        JiraClient(repo).update_status(ticket_id, status, comment)
+        return None
+    except IntegrationError as exc:
+        log(repo, ticket_id, "jira_sync_failed", "jira", {"error": str(exc), "wanted_status": status})
+        return str(exc)
 
 
 def analyze(subject: str, description: str, **overrides) -> dict[str, Any]:
@@ -41,7 +51,8 @@ def upsert_user(repo: Repository, name: str, email: str, department: Optional[st
 def process_ticket(repo: Repository, *, subject: str, description: str, requester_name: str, requester_email: str,
                    department: Optional[str] = None, source: str = "portal", business_impact: Optional[str] = None,
                    affected_users: Optional[int] = None, service_criticality: Optional[str] = None,
-                   run_agents: bool = True) -> dict[str, Any]:
+                   run_agents: bool = True, integrations: bool = True) -> dict[str, Any]:
+    """`integrations=False` skips Jira and email entirely (used for demo data, which must never reach real people or a real Jira)."""
     user = upsert_user(repo, requester_name, requester_email, department)
     text = f"{subject}. {description}".strip()
     cls = get_classifier().predict(text)
@@ -54,20 +65,22 @@ def process_ticket(repo: Repository, *, subject: str, description: str, requeste
         "severity_score": tri["severity_score"], "business_impact": tri["business_impact"], "affected_users": tri["affected_users"],
         "service_tier": tri["service_tier"], "sla_response": tri["sla"]["response_time"], "sla_resolution": tri["sla"]["resolution_time"],
         "status": "Processing", "source": source, "created_at": now_iso(), "updated_at": now_iso()})
+    ticket = tracking.init_sla(repo, ticket)
     tid = ticket["ticket_id"]
     log(repo, tid, "ticket_created", "user", {"source": source})
     log(repo, tid, "classified", "classifier", {"category": cls["category"], "confidence": cls["confidence"], "source": cls["source"]})
     log(repo, tid, "triaged", "severity_engine", {"priority": tri["priority"], "severity": tri["severity"], "score": tri["severity_score"]})
 
     notifier, jira = Notifier(repo), JiraClient(repo)
-    notifier.ticket_received(ticket, user["email"])
+    if integrations:
+        notifier.ticket_received(ticket, user["email"])
 
     if run_agents:
-        _run_agents(repo, ticket, user, cls, tri, notifier, jira)
+        _run_agents(repo, ticket, user, cls, tri, notifier, jira, integrations)
     return get_ticket_detail(repo, tid)
 
 
-def _run_agents(repo, ticket, user, cls, tri, notifier: Notifier, jira: JiraClient) -> None:
+def _run_agents(repo, ticket, user, cls, tri, notifier: Notifier, jira: JiraClient, integrations: bool = True) -> None:
     tid = ticket["ticket_id"]
     kb = get_knowledge()
     ctx = AgentContext(ticket=ticket, classification=cls, triage=tri, ticket_input=TicketInput(
@@ -78,35 +91,67 @@ def _run_agents(repo, ticket, user, cls, tri, notifier: Notifier, jira: JiraClie
         result = run_agent(agent, ctx, repo)
         log(repo, tid, f"agent:{agent.name}", agent.name, {"status": result["status"], "ms": result["duration_ms"]})
 
-    # Failed Resolution/Escalation agents must never leave a ticket silently stuck.
-    if ctx.rag is None or not ctx.decision:
+    # Failed agents must never leave a ticket silently stuck.
+    if not ctx.decision:
         ctx.decision = {"escalate": True, "team": "IT Service Desk (Tier 2)", "priority": tri["priority"], "sla": tri["sla"],
                         "reason": "Automated processing failed; routed to a human engineer."}
 
     rag = ctx.rag
-    if rag is not None:
+    restricted = ctx.diagnosis.get("restricted")
+    retrieved = [{"title": d.title, "category": d.category, "source": d.source, "score": d.relevance_score} for d in ctx.docs]
+    base = {"response_id": new_id("RSP"), "ticket_id": tid, "retrieved": retrieved, "generated_at": now_iso()}
+    tier = "none"
+    if restricted:
+        tier = "restricted"
+        repo.insert("ticket_responses", {**base, "generated_response": "", "steps": [], "sources": [], "confidence_score": 0.0, "grounded": False,
+                                         "provider": "none", "model": "none", "processing_time_ms": 0, "answer_tier": tier})
+        log(repo, tid, "ai_restricted", "Resolution Agent", {"reason": restricted})
+    elif rag is not None:
+        verified = bool(rag.grounding.is_grounded and rag.step_by_step_steps)
+        suggestion = None if verified else answers.generate_suggestion(kb.llm, ticket["subject"], ticket["description"], cls["category"])
+        if verified:
+            tier = "verified"
+        elif suggestion:
+            tier = "suggested"
         repo.insert("ticket_responses", {
-            "response_id": new_id("RSP"), "ticket_id": tid, "generated_response": rag.resolution,
-            "steps": rag.step_by_step_steps, "sources": rag.sources_cited,
-            "retrieved": [{"title": d.title, "category": d.category, "source": d.source, "score": d.relevance_score} for d in rag.retrieved_documents],
-            "confidence_score": ctx.confidence, "grounded": rag.grounding.is_grounded, "provider": rag.provider,
-            "model": rag.model_name, "processing_time_ms": rag.processing_time_ms, "generated_at": now_iso()})
+            **base, "generated_response": rag.resolution if not suggestion else "AI-suggested steps (unverified)",
+            "steps": suggestion["steps"] if suggestion else rag.step_by_step_steps,
+            "sources": [answers.UNVERIFIED_SOURCE] if suggestion else rag.sources_cited,
+            "confidence_score": ctx.confidence, "grounded": rag.grounding.is_grounded and not suggestion,
+            "provider": suggestion["provider"] if suggestion else rag.provider, "model": suggestion["model"] if suggestion else rag.model_name,
+            "processing_time_ms": rag.processing_time_ms, "answer_tier": tier, "review_status": "pending" if suggestion else None})
+        if suggestion:
+            ctx.decision["escalate"] = True
+            ctx.decision["team"] = ctx.decision.get("team") or TEAM_BY_CATEGORY.get(cls["category"], "IT Service Desk (Tier 2)")
+            ctx.decision["reason"] = ((ctx.decision.get("reason") or "") + " No knowledge-base article matched; the AI-suggested steps are unverified and need staff review.").strip()
+            log(repo, tid, "ai_suggested", "Resolution Agent", {"provider": suggestion["provider"]})
+    repo.update("tickets", tid, {"answer_tier": tier})
 
     d = ctx.decision
-    issue = jira.create_issue({**ticket, "priority": tri["priority"], "severity": tri["severity"]})
-    log(repo, tid, "jira_created", "jira", {"key": issue["jira_issue_key"], "mode": issue["mode"]})
+    if integrations and jira.configured:
+        try:
+            issue = jira.create_issue({**ticket, "priority": tri["priority"], "severity": tri["severity"]})
+            log(repo, tid, "jira_created", "jira", {"key": issue["jira_issue_key"]})
+        except IntegrationError as exc:
+            log(repo, tid, "jira_sync_failed", "jira", {"error": str(exc), "wanted": "create issue"})
 
     if d["escalate"]:
         repo.insert("escalations", {"escalation_id": new_id("ESC"), "ticket_id": tid, "assigned_team": d["team"],
                                     "escalation_reason": d["reason"], "status": "Open", "priority": tri["priority"], "created_at": now_iso()})
         repo.update("tickets", tid, {"status": "Escalated", "resolution_type": "human", "updated_at": now_iso()})
-        jira.update_status(tid, "In Progress", f"Escalated to {d['team']}: {d['reason']}")
-        notifier.escalated(ticket, user["email"], d["team"], d["reason"], tri["sla"])
+        if integrations:
+            sync_jira(repo, tid, "In Progress", f"Escalated to {d['team']}: {d['reason']}")
+            notifier.escalated(ticket, user["email"], d["team"], d["reason"], tri["sla"])
         log(repo, tid, "escalated", "Escalation Agent", {"team": d["team"], "reason": d["reason"]})
+        fresh = tracking.auto_assign(repo, tid)
+        if not (fresh and fresh.get("assigned_to")):
+            tracking.notify_staff(repo, repo.get("tickets", tid), "escalated", f"New escalated ticket: {ticket['subject']}",
+                                  f"{ticket['ticket_id']} ({tri['priority']} priority, {tri['severity']} severity) needs a person. {d['reason']}")
     else:
-        repo.update("tickets", tid, {"status": "AI Resolved", "resolution_type": "ai", "resolved_at": now_iso(), "updated_at": now_iso()})
-        jira.update_status(tid, "Done", "Resolved automatically by SupportPilot.")
-        notifier.resolved(ticket, user["email"], rag.step_by_step_steps, rag.sources_cited)
+        repo.update("tickets", tid, {"status": "AI Resolved", "resolution_type": "ai", "resolved_at": now_iso(), "first_response_at": now_iso(), "updated_at": now_iso()})
+        if integrations:
+            sync_jira(repo, tid, "Done", "Resolved automatically by SupportPilot.")
+            notifier.resolved(ticket, user["email"], rag.step_by_step_steps, rag.sources_cited)
         log(repo, tid, "auto_resolved", "Resolution Agent", {"confidence": ctx.confidence})
 
 

@@ -20,7 +20,6 @@ def articles(user=Depends(current_user)):
 
 @router.post("/knowledge/search")
 def search(body: SearchRequest, user=Depends(current_user)):
-    """Semantic search: top relevant knowledge-base chunks for a free-text query."""
     kb = get_knowledge()
     docs = kb.search(body.query, top_k=body.top_k)
     return {"retrieval_mode": kb.mode, "items": [d.model_dump() for d in docs]}
@@ -28,7 +27,6 @@ def search(body: SearchRequest, user=Depends(current_user)):
 
 @router.post("/rag/resolve")
 def resolve(body: AnalyzeRequest, user=Depends(staff_only)):
-    """RAG preview (nothing stored): retrieve, generate cited steps, run guardrails."""
     kb = get_knowledge()
     text = f"{body.subject}. {body.description}".strip()
     cat = get_classifier().predict(text)["category"]
