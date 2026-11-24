@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { LayoutDashboard, Ticket, Bot, Plug, BarChart3, Settings, Plus, LogOut, UserCheck, Info } from 'lucide-react'
+import { LayoutDashboard, Ticket, Bot, Plug, GitBranch, BarChart3, Settings, Plus, LogOut, UserCheck, Info } from 'lucide-react'
 import { useAuth } from '../lib/auth.jsx'
 import { api } from '../lib/api'
 import { ROLE_LABEL } from '../lib/format'
@@ -11,6 +11,7 @@ const NAV = [
   { to: '/tickets', label: 'Tickets', icon: Ticket, roles: ['support_engineer', 'admin'], employeeLabel: 'My tickets', employee: true },
   { to: '/agents', label: 'AI Agent', icon: Bot, roles: ['support_engineer', 'admin'] },
   { to: '/integrations', label: 'Integrations', icon: Plug, roles: ['support_engineer', 'admin'] },
+  { to: '/jira', label: 'Jira', icon: GitBranch, roles: ['support_engineer', 'admin'] },
   { to: '/analytics', label: 'Analytics', icon: BarChart3, roles: ['support_engineer', 'admin'] },
   { to: '/approvals', label: 'Approvals', icon: UserCheck, roles: ['admin'], badge: true },
   { to: '/settings', label: 'Settings', icon: Settings, roles: ['admin'] },

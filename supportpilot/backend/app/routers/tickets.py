@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from .. import pipeline
 from ..auth import current_user, staff_only
 from ..db.repo import get_repo, now_iso
-from ..integrations.jira import JiraClient
+from ..integrations.jira import JiraClient, STATUS_TO_JIRA
 from ..schemas import AnalyzeRequest, StatusUpdate, TicketCreate
 
 router = APIRouter(prefix="/api/v1/tickets", tags=["tickets"])
@@ -69,14 +69,12 @@ def update_status(ticket_id: str, body: StatusUpdate, user=Depends(staff_only)):
     repo = get_repo()
     if not repo.get("tickets", ticket_id):
         raise HTTPException(404, "Ticket not found")
+    JiraClient(repo).update_status(ticket_id, STATUS_TO_JIRA[body.status], body.note)
     patch = {"status": body.status, "updated_at": now_iso()}
     if body.status in {"Resolved", "Closed"}:
         patch["resolved_at"] = now_iso()
     repo.update("tickets", ticket_id, patch)
     pipeline.log(repo, ticket_id, "status_changed", f"{user['name']} ({user['role']})", {"status": body.status, "note": body.note})
-    jira_status = {"Resolved": "Done", "Closed": "Done", "In Progress": "In Progress"}.get(body.status)
-    if jira_status:
-        JiraClient(repo).update_status(ticket_id, jira_status, body.note)
     for esc in repo.list("escalations", {"ticket_id": ticket_id}):
         if body.status in {"Resolved", "Closed"}:
             repo.update("escalations", esc["escalation_id"], {"status": "Resolved"})

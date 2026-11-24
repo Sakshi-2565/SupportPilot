@@ -53,4 +53,14 @@ export const api = {
   agentRuns: (limit = 60) => request(`/api/v1/agents/runs?limit=${limit}`),
   integrations: () => request('/api/v1/integrations'),
   analytics: () => request('/api/v1/analytics/summary'),
+  // Jira
+  jiraSummary: () => request('/api/v1/jira/summary'),
+  jiraIssues: (limit = 50) => request(`/api/v1/jira/issues?limit=${limit}`),
+  jiraIssue: (ticketId) => request(`/api/v1/jira/issues/${encodeURIComponent(ticketId)}`),
+  jiraSyncOne: (ticketId) => request(`/api/v1/jira/issues/${encodeURIComponent(ticketId)}/sync`, { method: 'POST' }),
+  jiraSyncAll: () => request('/api/v1/jira/sync-all', { method: 'POST' }),
+  jiraAssign: (b) => request('/api/v1/jira/assign', { method: 'POST', body: b }),
+  jiraComment: (b) => request('/api/v1/jira/comment', { method: 'POST', body: b }),
+  jiraPriority: (b) => request('/api/v1/jira/priority', { method: 'POST', body: b }),
+  jiraStatus: (b) => request('/api/v1/jira/status', { method: 'POST', body: b }),
 }

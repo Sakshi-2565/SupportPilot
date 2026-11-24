@@ -45,6 +45,7 @@ class Settings:
     jira_email: str = os.getenv("JIRA_EMAIL", "")
     jira_api_token: str = os.getenv("JIRA_API_TOKEN", "")
     jira_project_key: str = os.getenv("JIRA_PROJECT_KEY", "SUP")
+    jira_webhook_secret: str = os.getenv("JIRA_WEBHOOK_SECRET", "")
 
     email_mode: str = os.getenv("EMAIL_MODE", "mock").lower()  # mock | smtp
     smtp_host: str = os.getenv("SMTP_HOST", "")

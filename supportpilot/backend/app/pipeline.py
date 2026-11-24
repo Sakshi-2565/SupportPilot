@@ -93,7 +93,24 @@ def _run_agents(repo, ticket, user, cls, tri, notifier: Notifier, jira: JiraClie
             "model": rag.model_name, "processing_time_ms": rag.processing_time_ms, "generated_at": now_iso()})
 
     d = ctx.decision
-    issue = jira.create_issue({**ticket, "priority": tri["priority"], "severity": tri["severity"]})
+    jira_ticket = {
+        **ticket,
+        "priority": tri["priority"],
+        "severity": tri["severity"],
+        "diagnosis_summary": ctx.diagnosis.get("summary"),
+        "retrieved_articles": [
+            {"title": doc.title, "source": doc.source, "score": doc.relevance_score}
+            for doc in ctx.docs
+        ],
+        "resolution": rag.resolution if rag else None,
+        "resolution_steps": rag.step_by_step_steps if rag else [],
+        "resolution_sources": rag.sources_cited if rag else [],
+        "resolution_grounded": rag.grounding.is_grounded if rag else None,
+        "resolution_confidence": ctx.confidence if rag else None,
+        "escalation_team": d.get("team"),
+        "escalation_reason": d.get("reason"),
+    }
+    issue = jira.create_issue(jira_ticket)
     log(repo, tid, "jira_created", "jira", {"key": issue["jira_issue_key"], "mode": issue["mode"]})
 
     if d["escalate"]:

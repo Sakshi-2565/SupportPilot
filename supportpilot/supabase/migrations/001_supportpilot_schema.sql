@@ -45,7 +45,9 @@ create table if not exists escalations (
 create table if not exists jira_tickets (
   jira_id text primary key,
   ticket_id text not null references tickets(ticket_id) on delete cascade,
-  jira_issue_key text, jira_status text, jira_url text, mode text,
+  jira_issue_key text, jira_remote_id text, jira_status text, jira_priority text,
+  jira_assignee text, jira_assignee_account_id text, jira_url text, mode text,
+  sync_enabled boolean not null default true, last_synced timestamptz,
   last_updated timestamptz not null default now()
 );
 
