@@ -42,6 +42,35 @@ def repo():
     set_repo(None)
 
 
+@pytest.fixture(scope="session")
+def _servers():
+    from tests import fakes
+    return fakes.FakeJira(), fakes.FakeSMTP(), fakes.FakeMailbox()
+
+
+@pytest.fixture(autouse=True)
+def services(monkeypatch, _servers):
+    """Every test runs against local servers that speak the real Jira / SMTP / IMAP protocols, with the real client code."""
+    from app.config import settings
+    from app.integrations import inbox
+    from tests import fakes
+    jira, smtp, mailbox = _servers
+    for s in (jira, smtp, mailbox):
+        s.reset()
+    inbox.STATUS.update({"running": False, "last_run": None, "last_error": None, "last_result": None, "total_tickets": 0})
+    values = dict(jira_base_url=jira.url, jira_email=fakes.JIRA_USER, jira_api_token=fakes.JIRA_TOKEN, jira_project_key="SUP", jira_issue_type="Task",
+                  smtp_host="127.0.0.1", smtp_port=smtp.port, smtp_security="none", smtp_user="", smtp_password="", email_from="support@helpdesk.example.com",
+                  imap_host="imap.example.com", imap_user="support@helpdesk.example.com", imap_password="pw", imap_security="ssl",
+                  inbox_require_auth=True, inbox_allowed_domains=[], inbox_max_per_poll=20)
+    for k, v in values.items():
+        monkeypatch.setattr(settings, k, v)
+    fakes.FakeIMAP.mailbox = mailbox
+    monkeypatch.setattr(inbox.imaplib, "IMAP4_SSL", fakes.FakeIMAP)
+    return types.SimpleNamespace(jira=jira, smtp=smtp, mailbox=mailbox)
+
+
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _offline_llm():
     import os

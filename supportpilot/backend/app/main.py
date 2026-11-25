@@ -9,8 +9,10 @@ from fastapi.responses import JSONResponse
 
 from .config import settings
 from .db.repo import get_repo
+from .integrations import inbox
 from .integrations.jira import JiraIntegrationError
-from .routers import admin, auth, jira as jira_router, knowledge, ops, tickets
+from . import tracking
+from .routers import admin, articles as article_routes, audit as audit_routes, auth, incidents as incident_routes, jira as jira_router, knowledge, ops, reports as report_routes, tickets, tracking as tracking_routes
 from .services.classifier import get_classifier
 from .services.knowledge import get_knowledge
 from .services.triage import get_triage
@@ -19,10 +21,14 @@ from .services.triage import get_triage
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     get_repo(), get_classifier(), get_triage(), get_knowledge()  # warm models at startup
+    if inbox.start_background():
+        print(f"[inbox] reading {settings.imap_user} every {settings.inbox_poll_seconds}s")
+    if tracking.start_background():
+        print(f"[tracking] SLA and auto-close sweep every {settings.sweep_seconds}s")
     yield
 
 
-app = FastAPI(title=settings.app_name, version="0.3.0", lifespan=lifespan,
+app = FastAPI(title=settings.app_name, version="0.5.0", lifespan=lifespan,
               description="AI-powered IT support: classification, priority/severity, RAG resolution, multi-agent workflow, Jira + email.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
@@ -32,7 +38,7 @@ async def jira_integration_error_handler(_, exc: JiraIntegrationError):
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
 
 
-for r in (auth.router, admin.router, tickets.router, knowledge.router, ops.router, jira_router.router):
+for r in (auth.router, admin.router, tickets.router, tracking_routes.router, report_routes.router, audit_routes.router, article_routes.router, incident_routes.router, knowledge.router, ops.router, jira_router.router):
     app.include_router(r)
 
 

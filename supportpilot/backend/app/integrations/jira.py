@@ -9,11 +9,12 @@ from urllib.parse import urlsplit
 
 from ..config import settings
 from ..db.repo import Repository, new_id, now_iso
+from .errors import IntegrationError
 
 log = logging.getLogger("supportpilot.jira")
 
 
-class JiraIntegrationError(RuntimeError):
+class JiraIntegrationError(IntegrationError):
     """Jira configuration or API error."""
 
     def __init__(self, message: str, status_code: int = 502):
@@ -48,6 +49,10 @@ class JiraClient:
         if self.mode not in {"mock", "real"}:
             raise JiraIntegrationError("JIRA_MODE must be 'mock' or 'real'.", 503)
 
+    @property
+    def configured(self) -> bool:
+        return self.mode == "mock" or settings.jira_configured
+
     def create_issue(self, ticket: dict[str, Any], summary_extra: str = "") -> dict[str, Any]:
         """Create and store a Jira issue."""
         existing = self.get_by_ticket(ticket["ticket_id"])
@@ -72,7 +77,7 @@ class JiraClient:
             "jira_assignee": None,
             "jira_assignee_account_id": None,
             "jira_url": url,
-            "mode": self.mode,
+            "mode": "jira-cloud" if self.mode == "real" else "mock",
             "sync_enabled": True,
             "last_synced": now_iso(),
             "last_updated": now_iso(),
@@ -234,21 +239,55 @@ class JiraClient:
             "mode": self.mode, "project_key": settings.jira_project_key,
             "total_issues": total, "synced_issues": synced,
             "jira_base_url": settings.jira_base_url or "(not configured)",
-            "configured": self.mode == "mock" or self._has_real_config(),
+            "configured": self.configured,
         }
+
+    def check(self) -> dict[str, Any]:
+        if self.mode == "mock":
+            return {"ok": False, "message": "Mock mode is active; Jira Cloud is not connected."}
+        if not self._has_real_config():
+            return {"ok": False, "message": "Set JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN and JIRA_PROJECT_KEY."}
+        try:
+            account = self._request("GET", "myself").json()
+            self._request("GET", f"project/{settings.jira_project_key}")
+            name = account.get("displayName") or account.get("emailAddress") or settings.jira_email
+            return {"ok": True, "message": f"Connected as {name}."}
+        except JiraIntegrationError as exc:
+            return {"ok": False, "message": str(exc)}
+
+    def sync_missing(self, limit: int = 100) -> dict[str, int]:
+        created = failed = 0
+        have = {row["ticket_id"] for row in self.repo.list("jira_tickets", limit=5000)}
+        for ticket in self.repo.list("tickets", order_by="created_at", limit=limit):
+            if ticket["ticket_id"] in have or ticket.get("source") == "demo":
+                continue
+            try:
+                self.create_issue(ticket)
+                target = {
+                    "AI Resolved": "Done", "Resolved": "Done", "Closed": "Done",
+                    "Escalated": "In Progress", "In Progress": "In Progress",
+                }.get(ticket.get("status"))
+                if target:
+                    self.update_status(ticket["ticket_id"], target)
+                created += 1
+            except JiraIntegrationError:
+                failed += 1
+        return {"created": created, "failed": failed}
 
     @staticmethod
     def _has_real_config() -> bool:
         parsed = urlsplit(settings.jira_base_url)
+        local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
         return bool(
-            parsed.scheme == "https" and parsed.netloc and settings.jira_email
+            (parsed.scheme == "https" or local_http) and parsed.netloc and settings.jira_email
             and settings.jira_api_token and settings.jira_project_key
         )
 
     def _auth(self) -> dict[str, str]:
         import base64
         parsed = urlsplit(settings.jira_base_url)
-        if not self._has_real_config() or parsed.scheme != "https" or not parsed.netloc:
+        local_http = parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        if not self._has_real_config() or (parsed.scheme != "https" and not local_http) or not parsed.netloc:
             raise JiraIntegrationError(
                 "Real Jira mode needs an HTTPS JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN and JIRA_PROJECT_KEY.", 503,
             )
@@ -335,7 +374,7 @@ class JiraClient:
         body = {"fields": {
             "project": {"key": settings.jira_project_key},
             "summary": f"[{ticket.get('category', 'IT')}] {ticket['subject']}"[:250],
-            "issuetype": {"name": "Task"},
+            "issuetype": {"name": settings.jira_issue_type},
             "priority": {"name": PRIORITY_MAP.get(ticket.get("priority", "Medium"), "Medium")},
             "labels": ["supportpilot", str(ticket.get("category", "general")).lower().replace(" ", "-")],
             "description": {"type": "doc", "version": 1, "content": description_content},

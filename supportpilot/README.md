@@ -13,7 +13,7 @@ AI-powered IT support: a ticket comes in, SupportPilot classifies it, scores pri
 cd backend
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                                   # works as-is: SQLite + mock Jira/email + offline answer engine
+cp .env.example .env                                   # works as-is: SQLite + offline answer engine. Jira and email stay off until you configure them
 python -c "import secrets;print(secrets.token_urlsafe(48))"   # paste the output as AUTH_SECRET in .env
 python -m ml.train_category                            # trains + saves the category model
 python -m scripts.build_index                          # builds the ChromaDB index (downloads all-MiniLM-L6-v2 once)
@@ -27,14 +27,15 @@ cp .env.example .env
 npm run dev                                            # http://localhost:5173
 ```
 
-The app runs with no keys at all. Add them in `backend/.env` to switch pieces on:
+The app runs with no keys at all. Jira and email are never faked: until you set them up, nothing is sent and nothing is recorded as sent. Add keys in `backend/.env` to switch pieces on:
 
 | To use | Set |
 |---|---|
-| Claude for answers | `ANTHROPIC_API_KEY` (model via `ANTHROPIC_MODEL_NAME`) |
-| Supabase instead of SQLite | run `supabase/migrations/001_supportpilot_schema.sql` in your project, then `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. If you ran 001 earlier, also run `003_role_requests.sql` |
-| Real Jira | `JIRA_MODE=real`, `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` |
-| Real email | `EMAIL_MODE=smtp`, `SMTP_*` |
+| Cloud LLM answers | `GROQ_API_KEY` (set `LLM_PROVIDER=groq`) or `ANTHROPIC_API_KEY` |
+| Supabase instead of SQLite | run `supabase/migrations/001_supportpilot_schema.sql` in your project, then `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. If you ran 001 earlier, also run `003_role_requests.sql`, `004_inbound_emails.sql`, `005_ticket_tracking.sql` and `008_jira_sync_columns.sql` |
+| Jira Cloud | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` (and `JIRA_ISSUE_TYPE` if your project has no "Task") |
+| Email out | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (Gmail: use an App Password) |
+| Email in (tickets from a mailbox) | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASSWORD` (Gmail: turn IMAP on in Gmail settings) |
 
 The Supabase service-role key stays on the server. The frontend only talks to the FastAPI backend.
 
@@ -96,3 +97,72 @@ docs/             evaluation_results.json, STATUS.md
 ## Read this before the demo
 
 See `docs/STATUS.md` for what was verified, what was not, and the issues found in the inherited work.
+
+## Milestone 3: real integrations (no mock mode)
+
+- **Jira:** every new ticket creates a real issue; status changes add a comment and move the issue through its workflow. If Jira is down the ticket is still saved, the failure is logged, and **Integrations > Retry failed** creates the missing issues.
+- **Email out:** real SMTP. Failures are stored as `failed: <reason>` and can be retried.
+- **Email in:** a poller reads the support mailbox every `INBOX_POLL_SECONDS`. A new email becomes a ticket (full AI pipeline). A reply that contains a ticket ID (for example `TKT-20261107-ABC123`) is added to that ticket; replying to an AI-resolved ticket escalates it. Each message is processed once (Message-ID table). Auto-replies, bulk mail, and the support mailbox's own mail are skipped. With `INBOX_REQUIRE_AUTH=true` (default) mail that fails SPF/DKIM is rejected.
+- **Integrations page:** shows each connection, the last inbox poll and error, and has **Check connections** (admin), **Check inbox now** and **Retry failed**.
+- `python -m scripts.seed_demo` makes demo tickets for charts. They are marked `source=demo` and never go to Jira or email.
+
+### Setting up Gmail (SMTP + IMAP)
+1. Turn on 2-step verification for the Google account, then create an App Password (Google Account > Security > App passwords).
+2. Gmail > Settings > Forwarding and POP/IMAP > enable IMAP.
+3. In `.env`: `SMTP_HOST=smtp.gmail.com`, `SMTP_USER=<address>`, `SMTP_PASSWORD=<app password>`, `IMAP_HOST=imap.gmail.com`, `IMAP_USER=<address>`, `IMAP_PASSWORD=<app password>`.
+4. Restart the API, open Integrations, click **Check connections**.
+
+### Setting up Jira
+1. Create an API token at https://id.atlassian.com/manage-profile/security/api-tokens.
+2. `.env`: `JIRA_BASE_URL=https://<site>.atlassian.net`, `JIRA_EMAIL=<your Atlassian email>`, `JIRA_API_TOKEN=<token>`, `JIRA_PROJECT_KEY=<project key>`.
+3. Click **Check connections**. If status changes fail with "available transitions", your workflow uses different status names; the error lists them.
+
+### Bigger dataset and knowledge base
+- Knowledge base: 90 articles (`data/knowledge_base_combined.csv`), rebuilt with `python -m scripts.build_kb` then `python -m scripts.build_index`.
+- Ticket data: `python -m ml.generate_dataset` writes 5,759 generated, labelled tickets. To use real tickets, put labelled CSVs (columns `subject,description,category`) in `backend/ml/data/external/` and rerun `python -m ml.train_category`. Labelling rules are in `backend/ml/data/LABELING.md`.
+
+## Milestone 4: ticket tracking, "Need help", and tiered answers
+
+**Resolution feedback.** When SupportPilot (or an engineer) resolves a ticket, the requester sees *Did these steps fix it?*
+- **It's fixed** (optional 1-5 rating) closes the ticket.
+- **I still need help** (optional note) reopens it for a person: new escalation that includes the steps already tried, a fresh SLA clock, auto-assignment, and the engineer is notified. Replying to the "here is the fix" email does the same.
+- No answer for `AUTO_CLOSE_HOURS` (72): it closes by itself. Closed tickets can be reopened for `REOPEN_WINDOW_DAYS` (7).
+
+**Tracking.**
+- *Assignment:* escalated tickets go to the least-loaded support engineer (`AUTO_ASSIGN`). Engineers can take a ticket; only admins assign to others or take one from a colleague.
+- *Conversation:* replies between requester and engineer (portal or email), internal notes that only staff see, and **Ask for information** which sets the status to *Awaiting Requester*.
+- *Timeline:* one chronological history of everything that happened. Employees see a filtered version (no agent internals, no Jira errors, no internal notes).
+- *Notifications:* in-app bell plus email (when SMTP is set) for assignment, replies, "please confirm", reopen, SLA warning/breach, auto-close.
+- *SLA:* first-response and resolution deadlines come from severity. The badge shows On track / At risk (75% used) / Breached / Met. A background sweep warns once at risk and once on breach (the owner, and all admins for a breach). Reopening restarts both clocks.
+- *Queue:* tabs for All, Assigned to me, Unassigned, SLA at risk, SLA breached.
+- *Analytics:* fix-confirmation rate, how often verified answers actually worked, average rating, reopen rate, SLA compliance, open tickets per person.
+
+**Tiered answers.**
+| Tier | When | What the requester sees |
+|---|---|---|
+| Verified | A knowledge-base article matched | Cited steps, "Verified answer" |
+| AI-suggested, unverified | No match, low-risk issue, a cloud model is configured | Clearly labelled steps; ticket still goes to a person; staff can Approve or Reject |
+| Restricted | Security, Critical severity, or a request to change someone's access | **No generated answer.** A person handles it; related KB articles are listed |
+| None | No match and no cloud model (or it declined / suggested something risky) | "A person will reply" |
+
+Unverified suggestions are filtered: anything mentioning passwords, registry edits, command lines, disabling security software, deleting data or downloads is discarded. The offline engine never invents an answer.
+
+Defaults I chose where the design was open (all can be changed in `.env`): no automatic AI retry before a person; 72-hour auto-close; ratings optional; the ticket page refreshes every 15 seconds and the bell every 20 seconds instead of live push.
+
+## Milestone 5: escalation chain, executive summary, voice tickets
+- **Escalation chain.** If nobody replies by the first-response deadline, the ticket moves to the least-loaded *other* support engineer (level 1). If there is still no reply one more window later, it goes to an admin, and all admins get a bell and email alert (level 2). It stops as soon as staff reply. Staff see "Escalation level n of 2"; the timeline shows each hop. Demo tickets are skipped. Turn off with `ESCALATION_CHAIN=false`.
+- **Executive summary (admin > Reports).** A one-page report for the last 7/14/30 days: volume vs the period before, category trends, targets met, wins and risks. It is built only from ticket data (no AI-written text, so nothing is invented). Print or save as PDF from the page, or **Email to admins now**. For an automatic weekly email set `REPORT_ENABLED=true` (needs SMTP). Without SMTP nothing is sent and the history says "not sent".
+- **Voice tickets.** On New ticket, press **Speak the problem**, pick a language, talk, and press Stop. The words appear in the Details box; check and edit them, then submit. It never submits by itself, and the ticket is marked "Spoken". It uses the browser's built-in speech recognition: **Chrome or Edge only**, and the browser may send the audio to Google or Microsoft. Other browsers show a plain message and the typed form still works.
+- Supabase: run `supabase/migrations/006_chain_reports.sql` first.
+- **Live progress tracker.** The ticket page shows a step bar: Ticket created > Under review > (Escalated) > In progress > Resolved > Closed, with a percentage, time stamps, who is working on it, and a plain sentence such as "Your ticket is with the support team." The Escalated step only appears for tickets that were handed to a team or went up the escalation chain. It is worked out on the server from the ticket's status and activity log (`tracking.progress`), and the page re-checks every 8 seconds while open ("Live" dot), so it moves without a refresh. This is polling, not push.
+
+
+## Milestone 6: drafts, articles, screenshots, duplicates, incidents, audit log, password reset
+- Supabase: run `python -m scripts.migrate_supabase --only 007` first (file `supabase/migrations/007_audit_auth_attachments_articles_incidents.sql`). SQLite upgrades itself.
+- **AI drafted replies.** On a ticket, staff press **Draft reply**. The box fills with a draft that quotes the ticket, labelled as a draft. Nothing is sent until the engineer edits and presses Send. Security, Critical and access tickets get only a holding message. If the AI is off or refuses, a plain template is used.
+- **Solved ticket to article.** On a solved ticket, staff press **Draft article**. Personal details are removed (and the draft is refused if some remain). Staff submit it; an admin publishes or rejects it on **Articles**. Published articles are used when answering later tickets.
+- **Screenshots.** Employees can attach up to 5 images (PNG, JPG, GIF, WebP, up to 2 MB each) when creating a ticket or later. Only the owner and staff can open them. The file type is checked from its content, not its name. No SVG or HTML.
+- **Duplicate warning.** While typing a new ticket, the person is told about their own similar open tickets (with a link), and only a count of other people's.
+- **Major incident mode.** Staff declare an incident, link tickets (the page suggests similar open ones), post updates, and resolve. Each affected person is told once per update, in the app and by email if email is set up. Resolving moves open linked tickets to Resolved. Employees see a banner on their ticket.
+- **Audit log (admin only).** Who did what and when, with search, filter and CSV export. It is append-only and never stores passwords, links or message text.
+- **Password reset and email verification.** Forgot password sends a single-use link (stored only as a hash, expires in an hour). A reset signs out older sessions. Verification is enforced only if `REQUIRE_EMAIL_VERIFICATION=true` and email works. If email is off (Render free tier blocks SMTP), an admin can create a one-time reset link on **Users** and pass it on.

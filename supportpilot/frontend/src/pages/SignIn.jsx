@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
+import { api } from '../lib/api'
 import { useAuth } from '../lib/auth.jsx'
 import AuthShell from './AuthShell.jsx'
 
@@ -12,13 +13,15 @@ export default function SignIn() {
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [needsVerify, setNeedsVerify] = useState(false)
+  const [resent, setResent] = useState(null)
   if (user) return <Navigate to={loc.state?.from || '/'} replace />
 
   async function submit(e) {
     e.preventDefault()
     setBusy(true); setError(null)
     try { await login(f.email.trim(), f.password); nav(loc.state?.from || '/', { replace: true }) }
-    catch (err) { setError(err.message); setBusy(false) }
+    catch (err) { setError(err.message); setNeedsVerify(err.status === 403); setBusy(false) }
   }
 
   return (
@@ -32,7 +35,9 @@ export default function SignIn() {
             <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-secondary hover:text-heading">{show ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}</button>
           </div>
         </div>
-        {error && <p role="alert" className="rounded-xl border border-status-critical/30 bg-status-critical/5 p-3 text-sm text-status-critical">{error}</p>}
+        <p className="-mt-1 text-right text-sm"><Link to="/forgot-password" className="font-medium text-primary-hover hover:underline">Forgot password?</Link></p>
+        {error && <p role="alert" className="rounded-xl border border-status-critical/30 bg-status-critical/5 p-3 text-sm text-status-critical">{error}{needsVerify && <> <button type="button" className="underline" onClick={async () => { try { setResent((await api.resendVerification(f.email.trim())).message) } catch (e) { setResent(e.message) } }}>Send the link again</button></>}</p>}
+        {resent && <p role="status" className="text-sm text-secondary">{resent}</p>}
         <button className="btn-primary w-full" disabled={busy}>{busy ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Signing in</> : 'Sign in'}</button>
       </form>
     </AuthShell>

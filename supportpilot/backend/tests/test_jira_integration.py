@@ -1,8 +1,14 @@
 """Jira integration tests."""
 import pytest
 
+from app.config import settings
 from app.db.repo import SQLiteRepository, set_repo, new_id, now_iso
 from app.integrations.jira import JiraClient, PRIORITY_MAP, PRIORITY_REVERSE
+
+
+@pytest.fixture(autouse=True)
+def mock_jira_mode(monkeypatch, services):
+    monkeypatch.setattr(settings, "jira_mode", "mock")
 
 
 @pytest.fixture()

@@ -27,7 +27,7 @@ function JiraIssueRow({ issue, onSync }) {
       <button onClick={handleSync} disabled={syncing} className="btn-ghost p-1" title="Sync from Jira">
         <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden />
       </button>
-      {issue.mode === 'real' && issue.jira_url && (
+      {issue.mode !== 'mock' && issue.jira_url && (
         <a href={issue.jira_url} target="_blank" rel="noreferrer" className="text-secondary hover:text-heading" title="Open in Jira">
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </a>

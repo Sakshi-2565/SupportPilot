@@ -1,8 +1,8 @@
-"""Admin-only: approve or reject requests for support-engineer / admin access."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from .. import accounts, audit
 from ..auth import admin_only
 from ..db.repo import get_repo, now_iso, public_user
 from ..integrations.notifier import Notifier
@@ -34,9 +34,9 @@ def _decide(request_id: str, approve: bool, admin: dict) -> dict:
         raise HTTPException(404, "The user no longer exists.")
     if approve:
         repo.update("users", user["user_id"], {"role": req["requested_role"]})
-    # Rejected: nothing to change. The account has been an employee account since sign-up.
     req = repo.update("role_requests", request_id, {"status": "approved" if approve else "rejected",
                                                     "reviewed_by": admin["email"], "reviewed_at": now_iso()})
+    audit.record(repo, admin, "role_approved" if approve else "role_rejected", "user", user["user_id"], {"role": req["requested_role"], "user": user["email"]})
     try:
         Notifier(repo).role_decided(user["email"], req["requested_role"], approve)
     except Exception:
@@ -52,3 +52,31 @@ def approve(request_id: str, admin=Depends(admin_only)):
 @router.post("/role-requests/{request_id}/reject")
 def reject(request_id: str, admin=Depends(admin_only)):
     return _decide(request_id, False, admin)
+
+
+@router.get("/users")
+def list_users(admin=Depends(admin_only)):
+    rows = get_repo().list("users", None, "created_at", True, limit=1000)
+    return {"items": [{k: u.get(k) for k in ("user_id", "name", "email", "role", "email_verified", "created_at")} for u in rows]}
+
+
+@router.post("/users/{user_id}/reset-link")
+def reset_link(user_id: str, admin=Depends(admin_only)):
+    repo = get_repo()
+    user = repo.get("users", user_id)
+    if not user:
+        raise HTTPException(404, "User not found.")
+    link = accounts.link_for("reset", accounts.issue(repo, user_id, "reset"))
+    audit.record(repo, admin, "reset_link_created", "user", user_id, {"user": user["email"]})
+    return {"link": link, "expires_minutes": accounts.settings.reset_ttl_minutes}
+
+
+@router.post("/users/{user_id}/verify")
+def mark_verified(user_id: str, admin=Depends(admin_only)):
+    repo = get_repo()
+    user = repo.get("users", user_id)
+    if not user:
+        raise HTTPException(404, "User not found.")
+    repo.update("users", user_id, {"email_verified": True})
+    audit.record(repo, admin, "email_marked_verified", "user", user_id, {"user": user["email"]})
+    return {"ok": True}

@@ -80,6 +80,12 @@ create table if not exists notifications (
   created_at timestamptz not null default now()
 );
 
+create table if not exists inbound_emails (
+  message_id text primary key,
+  ticket_id text, sender text, subject text, outcome text,
+  received_at timestamptz not null default now()
+);
+
 create index if not exists idx_tickets_status on tickets(status);
 create index if not exists idx_tickets_created on tickets(created_at desc);
 create index if not exists idx_tickets_category on tickets(category);
@@ -98,3 +104,4 @@ alter table activity_logs enable row level security;
 alter table agent_runs enable row level security;
 alter table notifications enable row level security;
 alter table role_requests enable row level security;
+alter table inbound_emails enable row level security;

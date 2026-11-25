@@ -1,5 +1,6 @@
-"""Create demo tickets (spread over the last 14 days) so the dashboard has data.
+"""Create DEMO tickets (spread over the last 14 days, requesters at the fictional domain acme.com) so a new install has data.
     python -m scripts.seed_demo [count]
+Demo tickets are marked source="demo" and never create Jira issues or send email, even if those are configured.
 Uses whichever database is configured (Supabase if set, else SQLite)."""
 import random
 import sys
@@ -36,7 +37,7 @@ def main(n: int = 40) -> None:
     rng.shuffle(pool)
     for subj, desc in pool:
         name, email, dept = rng.choice(NAMES)
-        d = pipeline.process_ticket(repo, subject=subj, description=desc, requester_name=name, requester_email=email, department=dept)
+        d = pipeline.process_ticket(repo, subject=subj, description=desc, requester_name=name, requester_email=email, department=dept, source="demo", integrations=False)
         when = (datetime.now(timezone.utc) - timedelta(days=rng.randint(0, 13), hours=rng.randint(0, 20))).isoformat()
         repo.update("tickets", d["ticket"]["ticket_id"], {"created_at": when, "updated_at": when})
     print(f"Seeded {n} tickets into {repo.backend}.")
