@@ -129,9 +129,27 @@ def _run_agents(repo, ticket, user, cls, tri, notifier: Notifier, jira: JiraClie
 
     d = ctx.decision
     if integrations and jira.configured:
+        jira_ticket = {
+            **ticket,
+            "priority": tri["priority"],
+            "severity": tri["severity"],
+            "diagnosis_summary": ctx.diagnosis.get("summary"),
+            "retrieved_articles": [
+                {"title": doc.title, "source": doc.source, "score": doc.relevance_score}
+                for doc in ctx.docs
+            ],
+            "resolution": rag.resolution if rag else None,
+            "resolution_steps": rag.step_by_step_steps if rag else [],
+            "resolution_sources": rag.sources_cited if rag else [],
+            "resolution_grounded": rag.grounding.is_grounded if rag else None,
+            "resolution_confidence": ctx.confidence if rag else None,
+            "escalation_team": d.get("team"),
+            "escalation_reason": d.get("reason"),
+        }
         try:
-            issue = jira.create_issue({**ticket, "priority": tri["priority"], "severity": tri["severity"]})
-            log(repo, tid, "jira_created", "jira", {"key": issue["jira_issue_key"]})
+            issue = jira.create_issue(jira_ticket)
+            if issue:
+                log(repo, tid, "jira_created", "jira", {"key": issue["jira_issue_key"], "mode": issue.get("mode")})
         except IntegrationError as exc:
             log(repo, tid, "jira_sync_failed", "jira", {"error": str(exc), "wanted": "create issue"})
 

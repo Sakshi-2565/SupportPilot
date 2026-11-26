@@ -5,12 +5,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .config import settings
 from .db.repo import get_repo
 from .integrations import inbox
+from .integrations.jira import JiraIntegrationError
 from . import tracking
-from .routers import admin, articles as article_routes, audit as audit_routes, auth, incidents as incident_routes, knowledge, ops, reports as report_routes, tickets, tracking as tracking_routes
+from .routers import admin, articles as article_routes, audit as audit_routes, auth, incidents as incident_routes, jira as jira_router, knowledge, ops, reports as report_routes, tickets, tracking as tracking_routes
 from .services.classifier import get_classifier
 from .services.knowledge import get_knowledge
 from .services.triage import get_triage
@@ -29,7 +31,14 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title=settings.app_name, version="0.5.0", lifespan=lifespan,
               description="AI-powered IT support: classification, priority/severity, RAG resolution, multi-agent workflow, Jira + email.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
-for r in (auth.router, admin.router, tickets.router, tracking_routes.router, report_routes.router, audit_routes.router, article_routes.router, incident_routes.router, knowledge.router, ops.router):
+
+
+@app.exception_handler(JiraIntegrationError)
+async def jira_integration_error_handler(_, exc: JiraIntegrationError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+for r in (auth.router, admin.router, tickets.router, tracking_routes.router, report_routes.router, audit_routes.router, article_routes.router, incident_routes.router, knowledge.router, ops.router, jira_router.router):
     app.include_router(r)
 
 

@@ -20,7 +20,7 @@ JSON_COLUMNS = {
     "ticket_responses": {"steps", "sources", "retrieved"},
     "activity_logs": {"details"}, "agent_runs": {"input", "output"}, "report_runs": {"recipients", "summary"}, "audit_log": {"details"},
 }
-BOOL_COLUMNS = {"users": {"email_verified"}, "ticket_responses": {"grounded"}, "ticket_comments": {"is_internal"}, "user_notifications": {"is_read"}}
+BOOL_COLUMNS = {"users": {"email_verified"}, "ticket_responses": {"grounded"}, "ticket_comments": {"is_internal"}, "user_notifications": {"is_read"}, "jira_tickets": {"sync_enabled"}}
 
 TICKET_EXTRA_COLUMNS = {
     "assigned_to": "TEXT", "assigned_name": "TEXT", "assigned_at": "TEXT", "first_response_at": "TEXT",
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS ticket_responses (response_id TEXT PRIMARY KEY, ticke
   confidence_score REAL, grounded INTEGER, provider TEXT, model TEXT, processing_time_ms REAL, generated_at TEXT);
 CREATE TABLE IF NOT EXISTS knowledge_base (article_id TEXT PRIMARY KEY, title TEXT, content TEXT, category TEXT, source TEXT, embedding_id TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS escalations (escalation_id TEXT PRIMARY KEY, ticket_id TEXT, assigned_team TEXT, escalation_reason TEXT, status TEXT DEFAULT 'Open', priority TEXT, created_at TEXT);
-CREATE TABLE IF NOT EXISTS jira_tickets (jira_id TEXT PRIMARY KEY, ticket_id TEXT, jira_issue_key TEXT, jira_status TEXT, jira_url TEXT, mode TEXT, last_updated TEXT);
+CREATE TABLE IF NOT EXISTS jira_tickets (jira_id TEXT PRIMARY KEY, ticket_id TEXT, jira_issue_key TEXT, jira_remote_id TEXT, jira_status TEXT, jira_priority TEXT, jira_assignee TEXT, jira_assignee_account_id TEXT, jira_url TEXT, mode TEXT, sync_enabled INTEGER DEFAULT 1, last_synced TEXT, last_updated TEXT);
 CREATE TABLE IF NOT EXISTS activity_logs (log_id TEXT PRIMARY KEY, ticket_id TEXT, action TEXT, performed_by TEXT, details TEXT, timestamp TEXT);
 CREATE TABLE IF NOT EXISTS agent_runs (run_id TEXT PRIMARY KEY, ticket_id TEXT, agent_name TEXT, status TEXT, input TEXT, output TEXT, duration_ms REAL, started_at TEXT);
 CREATE TABLE IF NOT EXISTS role_requests (request_id TEXT PRIMARY KEY, user_id TEXT, requested_role TEXT, status TEXT DEFAULT 'pending', reviewed_by TEXT, created_at TEXT, reviewed_at TEXT);
@@ -107,13 +107,25 @@ class SQLiteRepository:
         with self._lock:
             self._conn.executescript(SQLITE_SCHEMA)
             cols = {r[1] for r in self._conn.execute("PRAGMA table_info(users)")}
-            if "password_hash" not in cols: 
+            if "password_hash" not in cols:
                 self._conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
             for table, extra in (("tickets", TICKET_EXTRA_COLUMNS), ("ticket_responses", RESPONSE_EXTRA_COLUMNS), ("users", USER_EXTRA_COLUMNS)):
                 have = {r[1] for r in self._conn.execute(f"PRAGMA table_info({table})")}
                 for col, typ in extra.items():
                     if col not in have:
                         self._conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+            jira_cols = {r[1] for r in self._conn.execute("PRAGMA table_info(jira_tickets)")}
+            jira_upgrades = {
+                "jira_remote_id": "TEXT",
+                "jira_priority": "TEXT",
+                "jira_assignee": "TEXT",
+                "jira_assignee_account_id": "TEXT",
+                "sync_enabled": "INTEGER NOT NULL DEFAULT 1",
+                "last_synced": "TEXT",
+            }
+            for column, definition in jira_upgrades.items():
+                if column not in jira_cols:
+                    self._conn.execute(f"ALTER TABLE jira_tickets ADD COLUMN {column} {definition}")
             self._conn.commit()
 
     @staticmethod
@@ -193,7 +205,7 @@ class SupabaseRepository:
     backend = "supabase"
 
     def __init__(self, url: str, key: str):
-        from supabase import create_client 
+        from supabase import create_client
 
         self._sb = create_client(url, key)
 

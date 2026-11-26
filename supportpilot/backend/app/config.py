@@ -48,11 +48,13 @@ class Settings:
 
     # Integrations. Real services only: an integration with missing settings is reported as "not configured"
     # and does nothing. It never pretends to have worked.
+    jira_mode: str = os.getenv("JIRA_MODE", "real").strip().lower()
     jira_base_url: str = os.getenv("JIRA_BASE_URL", "").strip().rstrip("/")
     jira_email: str = os.getenv("JIRA_EMAIL", "").strip()
     jira_api_token: str = os.getenv("JIRA_API_TOKEN", "").strip()
     jira_project_key: str = os.getenv("JIRA_PROJECT_KEY", "SUP").strip()
     jira_issue_type: str = os.getenv("JIRA_ISSUE_TYPE", "Task").strip()
+    jira_webhook_secret: str = os.getenv("JIRA_WEBHOOK_SECRET", "").strip()
 
     smtp_host: str = _host(os.getenv("SMTP_HOST", ""))
     smtp_port: int = int(os.getenv("SMTP_PORT", "587"))

@@ -32,7 +32,7 @@ The app runs with no keys at all. Jira and email are never faked: until you set 
 | To use | Set |
 |---|---|
 | Cloud LLM answers | `GROQ_API_KEY` (set `LLM_PROVIDER=groq`) or `ANTHROPIC_API_KEY` |
-| Supabase instead of SQLite | run `supabase/migrations/001_supportpilot_schema.sql` in your project, then `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. If you ran 001 earlier, also run `003_role_requests.sql`, `004_inbound_emails.sql` and `005_ticket_tracking.sql` |
+| Supabase instead of SQLite | run `supabase/migrations/001_supportpilot_schema.sql` in your project, then `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. If you ran 001 earlier, also run `003_role_requests.sql`, `004_inbound_emails.sql`, `005_ticket_tracking.sql` and `008_jira_sync_columns.sql` |
 | Jira Cloud | `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN`, `JIRA_PROJECT_KEY` (and `JIRA_ISSUE_TYPE` if your project has no "Task") |
 | Email out | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (Gmail: use an App Password) |
 | Email in (tickets from a mailbox) | `IMAP_HOST`, `IMAP_USER`, `IMAP_PASSWORD` (Gmail: turn IMAP on in Gmail settings) |

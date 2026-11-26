@@ -8,6 +8,7 @@ import Tickets from './pages/Tickets.jsx'
 import TicketDetail from './pages/TicketDetail.jsx'
 import Agents from './pages/Agents.jsx'
 import Integrations from './pages/Integrations.jsx'
+import JiraManagement from './pages/JiraManagement.jsx'
 import Analytics from './pages/Analytics.jsx'
 import Reports from './pages/Reports.jsx'
 import Settings from './pages/Settings.jsx'
@@ -45,6 +46,7 @@ export default function App() {
         <Route path="tickets/:id" element={<TicketDetail />} />
         <Route path="agents" element={<RequireAuth roles={STAFF}><Agents /></RequireAuth>} />
         <Route path="integrations" element={<RequireAuth roles={STAFF}><Integrations /></RequireAuth>} />
+        <Route path="jira" element={<RequireAuth roles={STAFF}><JiraManagement /></RequireAuth>} />
         <Route path="analytics" element={<RequireAuth roles={STAFF}><Analytics /></RequireAuth>} />
         <Route path="incidents" element={<RequireAuth roles={STAFF}><Incidents /></RequireAuth>} />
         <Route path="incidents/:id" element={<RequireAuth roles={STAFF}><IncidentDetail /></RequireAuth>} />
