@@ -1,9 +1,8 @@
 """
 SupportPilot LLM Integration Service
 ====================================
-Integrates LLM generation with LangChain.
-Supports OpenAI (gpt-4o-mini, gpt-3.5-turbo), Groq (llama-3.1-8b-instant, llama-3.3-70b-versatile),
-and a built-in deterministic OfflineGroundedLLM to ensure full functionality without external API dependencies.
+Integrates LLM generation with provider clients selected through environment
+variables. Supports Anthropic, OpenAI, and Groq chat models.
 """
 
 import os
@@ -194,7 +193,7 @@ class LLMService:
                 from langchain_groq import ChatGroq
 
                 self.model_name = self.model_name or os.getenv(
-                    "GROQ_MODEL_NAME", "llama-3.1-8b-instant"
+                    "GROQ_MODEL_NAME", "openai/gpt-oss-120b"
                 )
                 self.client = ChatGroq(
                     model_name=self.model_name,

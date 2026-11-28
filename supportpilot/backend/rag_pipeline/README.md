@@ -146,12 +146,12 @@ Install the pipeline dependencies with:
 python -m pip install -r rag_pipeline/requirements.txt
 ```
 
-The OpenAI and Groq LangChain integrations are optional when using the offline grounded generator. Their SDKs load only when a configured cloud provider is selected, so offline API startup does not load cloud clients. Configure `LLM_PROVIDER`, `OPENAI_API_KEY`, or `GROQ_API_KEY` in the project environment to select a cloud model.
+The integrated backend defaults to Groq. Set `GROQ_API_KEY` in `backend/.env`; the default model is `openai/gpt-oss-120b` (override it with `GROQ_MODEL_NAME`). The Render blueprint selects the same provider and model. OpenAI and Anthropic remain selectable with `LLM_PROVIDER=openai` or `LLM_PROVIDER=anthropic` and their corresponding API keys/model variables.
 
-Cloud provider failures are surfaced as service errors by default. Set
-`LLM_ALLOW_OFFLINE_FALLBACK=true` only when you explicitly want fallback; the
-response then reports `provider="offline-fallback"` and `fallback_used=true`.
-`fallback_used` is also true when retrieval uses the lexical CSV fallback.
+Cloud provider failures are surfaced as service errors by default. Keep
+`LLM_ALLOW_OFFLINE_FALLBACK=false` to ensure failed cloud calls are not silently
+replaced with a different generator. `fallback_used` is also true when retrieval
+uses the lexical CSV fallback.
 Every numbered generated step must include a source and an exact supporting
 quote (`[Evidence: ...]`). The guardrail requires an exact source reference and
 checks the evidence against that cited document, along with a basic ticket-term
