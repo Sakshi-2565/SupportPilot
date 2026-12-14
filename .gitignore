@@ -1,9 +1,0 @@
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.env
-.env.*
-!.env.example
-.vscode/
-semantic_search/chroma_db/
