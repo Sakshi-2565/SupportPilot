@@ -1,7 +1,0 @@
-chromadb
-sentence-transformers
-pydantic
-python-dotenv
-langchain-core
-langchain-openai
-langchain-groq
