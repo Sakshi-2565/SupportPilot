@@ -1,0 +1,1065 @@
+{
+  "metrics": {
+    "total": 104,
+    "startup_seconds": 27.05,
+    "answers": 65,
+    "correct_sources": 62,
+    "exact_reference_pct": 95.38,
+    "off_topic": 20,
+    "off_topic_deferred": 20,
+    "mean_ai_ms": 40.541,
+    "p95_ai_ms": 57.969,
+    "max_ai_ms": 87.49,
+    "mean_ai_request_ms": 84.237,
+    "all_first_ms": 34.782,
+    "all_repeat_ms": 7.639,
+    "cache": {
+      "hits": 89,
+      "misses": 89,
+      "maxsize": 256,
+      "currsize": 89
+    }
+  },
+  "cases": [
+    {
+      "query": "VPN keeps disconnecting every ten minutes when I work from home",
+      "expected": "VPN Connection Failure",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Keeps Disconnecting",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 70.056,
+      "request_ms": 117.137
+    },
+    {
+      "query": "Outlook has not received any new emails since Monday",
+      "expected": "Outlook Email Not Syncing",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Not Receiving Emails",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.179,
+      "request_ms": 67.327
+    },
+    {
+      "query": "the printer on our floor shows offline and nothing prints",
+      "expected": "Printer Showing Offline",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Printer Showing Offline",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 35.78,
+      "request_ms": 76.332
+    },
+    {
+      "query": "my account is locked after too many wrong password attempts",
+      "expected": "Account Locked Out",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Account Locked Out",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 44.706,
+      "request_ms": 87.203
+    },
+    {
+      "query": "I clicked on a link in a fake invoice email",
+      "expected": "Reporting a Phishing Email",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 10.684,
+      "request_ms": 51.825
+    },
+    {
+      "query": "Microsoft Teams freezes and crashes during calls",
+      "expected": "Microsoft Teams Crashing or Freezing",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Microsoft Teams Crashing or Freezing",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 44.13,
+      "request_ms": 92.499
+    },
+    {
+      "query": "my laptop does not turn on even when plugged in",
+      "expected": "Laptop Will Not Power On",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Laptop Will Not Power On",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 40.323,
+      "request_ms": 90.306
+    },
+    {
+      "query": "the monitor shows no signal from the docking station",
+      "expected": "Monitor Shows No Signal",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Monitor Shows No Signal",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 36.054,
+      "request_ms": 72.904
+    },
+    {
+      "query": "I do not get the MFA code on my phone",
+      "expected": "Multi-Factor Authentication Code Not Arriving",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Multi-Factor Authentication Code Not Arriving",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 35.364,
+      "request_ms": 110.012
+    },
+    {
+      "query": "please give me access to the finance shared folder",
+      "expected": "Requesting Access to a Shared Folder",
+      "category": "Access",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Access change: permissions are only changed by a person who approves them.",
+      "pipeline_ms": 6.981,
+      "request_ms": 43.144
+    },
+    {
+      "query": "Windows update has been stuck at 30 percent since yesterday",
+      "expected": "Windows Update Stuck or Failing",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Windows Update Stuck or Failing",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 40.101,
+      "request_ms": 82.182
+    },
+    {
+      "query": "the finance shared mailbox disappeared from my Outlook",
+      "expected": "Shared Mailbox Missing in Outlook",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Shared Mailbox Missing in Outlook",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 31.943,
+      "request_ms": 75.859
+    },
+    {
+      "query": "my mailbox is full and I cannot receive messages",
+      "expected": "Mailbox Full",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Mailbox Full",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 50.774,
+      "request_ms": 92.241
+    },
+    {
+      "query": "need Adobe Acrobat installed on my laptop",
+      "expected": "Software Installation Request",
+      "category": "Software",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No guide matched the ticket category and requested action.",
+      "pipeline_ms": 39.325,
+      "request_ms": 107.286
+    },
+    {
+      "query": "I think my computer has ransomware, files are encrypted",
+      "expected": "Suspected Malware or Ransomware",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 5.65,
+      "request_ms": 40.123
+    },
+    {
+      "query": "VPN is extremely slow when I am remote",
+      "expected": "VPN Slow Performance",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Slow Performance",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 41.086,
+      "request_ms": 81.132
+    },
+    {
+      "query": "wifi is really slow today and the signal bars are low near my desk",
+      "expected": "Slow Wi-Fi or Weak Signal",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Slow Wi-Fi or Weak Signal",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 34.007,
+      "request_ms": 73.668
+    },
+    {
+      "query": "my laptop disconnects from the corporate wifi every few minutes",
+      "expected": "Wi-Fi Keeps Disconnecting",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Wi-Fi Keeps Disconnecting",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 36.431,
+      "request_ms": 80.604
+    },
+    {
+      "query": "internet works but the intranet says server DNS address could not be found",
+      "expected": "Cannot Reach Internal Websites or DNS Errors",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Cannot Reach Internal Websites or DNS Errors",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 33.423,
+      "request_ms": 78.96
+    },
+    {
+      "query": "the team network drive is gone from file explorer, path not found",
+      "expected": "Cannot Access Shared Network Drive",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Cannot Access Shared Network Drive",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 60.232,
+      "request_ms": 99.406
+    },
+    {
+      "query": "windows says there is an IP address conflict with another computer",
+      "expected": "IP Address Conflict Error",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "IP Address Conflict Error",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 51.239,
+      "request_ms": 89.495
+    },
+    {
+      "query": "no link light on my wall socket and the cable is fine, ethernet dead",
+      "expected": "Ethernet Port or LAN Cable Not Working",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Ethernet Port or LAN Cable Not Working",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 35.206,
+      "request_ms": 73.822
+    },
+    {
+      "query": "our visitor cannot get onto the guest wifi with the reception code",
+      "expected": "Guest Wi-Fi Access for Visitors",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Guest Wi-Fi Access for Visitors",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 36.381,
+      "request_ms": 102.614
+    },
+    {
+      "query": "video calls are choppy and lagging, high ping on the network",
+      "expected": "Video Calls Lagging or Choppy",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Video Calls Lagging or Choppy",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 42.046,
+      "request_ms": 75.797
+    },
+    {
+      "query": "a work website is blocked by the content filter with a policy message",
+      "expected": "Websites Blocked by Proxy or Content Filter",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Websites Blocked by Proxy or Content Filter",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 56.429,
+      "request_ms": 120.4
+    },
+    {
+      "query": "yellow warning triangle on the network icon, limited connectivity",
+      "expected": "Limited Connectivity or Yellow Warning on Network Icon",
+      "category": "Network",
+      "status": "AI Resolved",
+      "title": "Limited Connectivity or Yellow Warning on Network Icon",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 31.846,
+      "request_ms": 69.913
+    },
+    {
+      "query": "vpn client says authentication failed though my password is right",
+      "expected": "VPN Authentication Failed",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Authentication Failed",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 30.579,
+      "request_ms": 73.747
+    },
+    {
+      "query": "vpn shows connected but I can't open any internal server",
+      "expected": "VPN Connects but Cannot Reach Internal Resources",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Connects but Cannot Reach Internal Resources",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 37.331,
+      "request_ms": 82.495
+    },
+    {
+      "query": "my vpn tunnel drops every ten minutes while I am at home",
+      "expected": "VPN Keeps Disconnecting",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Keeps Disconnecting",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 34.101,
+      "request_ms": 71.574
+    },
+    {
+      "query": "the vpn installer fails and rolls back on my new laptop",
+      "expected": "VPN Client Installation Failed",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Client Installation Failed",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 34.046,
+      "request_ms": 70.583
+    },
+    {
+      "query": "vpn says my device certificate has expired",
+      "expected": "VPN Certificate Expired or Missing",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Certificate Expired or Missing",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.833,
+      "request_ms": 71.813
+    },
+    {
+      "query": "vpn client hangs on connecting and never finishes",
+      "expected": "VPN Stuck on Connecting",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Stuck on Connecting",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.62,
+      "request_ms": 71.284
+    },
+    {
+      "query": "I can connect to the vpn from my phone but the laptop fails",
+      "expected": "VPN Works on Phone but Not on Laptop",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Works on Phone but Not on Laptop",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 30.27,
+      "request_ms": 73.591
+    },
+    {
+      "query": "after connecting to the vpn the intranet traffic does not route, split tunnel",
+      "expected": "VPN Traffic Not Routing to the Intranet (Split Tunnel)",
+      "category": "VPN",
+      "status": "AI Resolved",
+      "title": "VPN Traffic Not Routing to the Intranet (Split Tunnel)",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 46.749,
+      "request_ms": 87.165
+    },
+    {
+      "query": "emails I send stay in my outbox and never go out",
+      "expected": "Cannot Send Email or Messages Stuck in Outbox",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Cannot Send Email or Messages Stuck in Outbox",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 43.793,
+      "request_ms": 89.952
+    },
+    {
+      "query": "my inbox stopped receiving new messages since yesterday",
+      "expected": "Not Receiving Emails",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Not Receiving Emails",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 35.019,
+      "request_ms": 71.688
+    },
+    {
+      "query": "outlook pops up a password box again and again",
+      "expected": "Outlook Keeps Asking for Password",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Outlook Keeps Asking for Password",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 48.956,
+      "request_ms": 88.16
+    },
+    {
+      "query": "meeting invitations are not showing in my outlook calendar",
+      "expected": "Calendar Invites Not Appearing or Not Updating",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Calendar Invites Not Appearing or Not Updating",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.49,
+      "request_ms": 75.968
+    },
+    {
+      "query": "the attachment is too large and outlook will not send it",
+      "expected": "Email Attachment Too Large or Blocked",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Email Attachment Too Large or Blocked",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 36.291,
+      "request_ms": 76.035
+    },
+    {
+      "query": "outlook crashes straight away on start and I need a new profile",
+      "expected": "Outlook Crashes on Start or Profile Is Corrupted",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Outlook Crashes on Start or Profile Is Corrupted",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.956,
+      "request_ms": 73.252
+    },
+    {
+      "query": "how do I set up automatic replies while I am on holiday",
+      "expected": "Setting Up an Out-of-Office Automatic Reply",
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 50.793,
+      "request_ms": 105.626
+    },
+    {
+      "query": "legitimate emails from a supplier keep landing in my junk folder",
+      "expected": "Legitimate Email Going to Junk or Spam",
+      "category": "Email",
+      "status": "AI Resolved",
+      "title": "Legitimate Email Going to Junk or Spam",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 87.49,
+      "request_ms": 143.762
+    },
+    {
+      "query": "message to the all staff distribution list is rejected",
+      "expected": "Cannot Send to a Distribution List",
+      "category": "Email",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Critical severity: no automated answer is generated; an engineer handles it.",
+      "pipeline_ms": 9.782,
+      "request_ms": 62.158
+    },
+    {
+      "query": "excel freezes and closes when I open the big workbook",
+      "expected": "Excel Not Responding or Crashing",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Excel Not Responding or Crashing",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 50.523,
+      "request_ms": 91.743
+    },
+    {
+      "query": "word says the document is corrupt and will not open",
+      "expected": "Word Document Corrupted or Will Not Open",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Word Document Corrupted or Will Not Open",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 31.201,
+      "request_ms": 64.205
+    },
+    {
+      "query": "office shows product not activated, unlicensed product banner",
+      "expected": "Microsoft Office Not Activated or Unlicensed Product",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Microsoft Office Not Activated or Unlicensed Product",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 49.09,
+      "request_ms": 90.601
+    },
+    {
+      "query": "chrome is very slow and keeps crashing on some pages",
+      "expected": "Browser Running Slowly or Crashing",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Browser Running Slowly or Crashing",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 40.657,
+      "request_ms": 81.668
+    },
+    {
+      "query": "installer asks for administrator rights and I cannot install software",
+      "expected": "Cannot Install Software: Administrator Rights Required",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Cannot Install Software: Administrator Rights Required",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 52.398,
+      "request_ms": 95.482
+    },
+    {
+      "query": "zoom cannot find my camera or microphone in the meeting",
+      "expected": "Camera or Microphone Not Detected in Teams or Zoom",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Camera or Microphone Not Detected in Teams or Zoom",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 44.455,
+      "request_ms": 83.307
+    },
+    {
+      "query": "the application update failed and rolled back with an error",
+      "expected": "Application Update Failed",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Application Update Failed",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.651,
+      "request_ms": 72.801
+    },
+    {
+      "query": "adobe acrobat will not open my pdf and shows an error",
+      "expected": "PDF Will Not Open or Adobe Acrobat Errors",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "PDF Will Not Open or Adobe Acrobat Errors",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 31.932,
+      "request_ms": 68.973
+    },
+    {
+      "query": "the crm application shows a server error when I log in",
+      "expected": "Business Application Login or Server Error",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Business Application Login or Server Error",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 57.969,
+      "request_ms": 101.081
+    },
+    {
+      "query": "I need a licence for the design software, manager approved",
+      "expected": "Software Licence Request or Renewal",
+      "category": "Software",
+      "status": "AI Resolved",
+      "title": "Software Licence Request or Renewal",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 42.552,
+      "request_ms": 84.998
+    },
+    {
+      "query": "paper jam in the printer and the error stays after removing the paper",
+      "expected": "Printer Paper Jam or Poor Print Quality",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Printer Paper Jam or Poor Print Quality",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 44.174,
+      "request_ms": 114.544
+    },
+    {
+      "query": "my computer cannot find the printer, how do I add the printer",
+      "expected": "Cannot Print: Printer Not Found or Not Listed",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Cannot Print: Printer Not Found or Not Listed",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 38.313,
+      "request_ms": 82.91
+    },
+    {
+      "query": "several keys on my keyboard stopped responding and the mouse lags",
+      "expected": "Keyboard or Mouse Not Responding",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Keyboard or Mouse Not Responding",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 50.066,
+      "request_ms": 90.543
+    },
+    {
+      "query": "second monitor not detected and the resolution is wrong",
+      "expected": "External Monitor Not Detected or Wrong Resolution",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "External Monitor Not Detected or Wrong Resolution",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 35.154,
+      "request_ms": 83.094
+    },
+    {
+      "query": "the laptop gets very hot and the fan is extremely loud",
+      "expected": "Laptop Overheating or Fan Very Loud",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Laptop Overheating or Fan Very Loud",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 41.444,
+      "request_ms": 86.867
+    },
+    {
+      "query": "laptop battery drains very fast and sometimes will not charge",
+      "expected": "Laptop Battery Draining Fast or Not Charging",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Laptop Battery Draining Fast or Not Charging",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 45.326,
+      "request_ms": 95.059
+    },
+    {
+      "query": "the docking station does not output to my screens anymore",
+      "expected": "Docking Station Not Working",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Monitor Shows No Signal",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 54.192,
+      "request_ms": 97.053
+    },
+    {
+      "query": "my webcam shows a black screen in every app",
+      "expected": "Webcam Not Working",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Webcam Not Working",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 35.99,
+      "request_ms": 76.061
+    },
+    {
+      "query": "my headset microphone is not detected, people cannot hear me",
+      "expected": "Headset or Microphone Not Detected",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Headset or Microphone Not Detected",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 35.39,
+      "request_ms": 69.268
+    },
+    {
+      "query": "blue screen with a stop code and the pc restarted twice",
+      "expected": "Blue Screen or Computer Restarts Unexpectedly",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Blue Screen or Computer Restarts Unexpectedly",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 33.82,
+      "request_ms": 69.191
+    },
+    {
+      "query": "please order a new ergonomic keyboard and mouse for my desk",
+      "expected": "Request New Equipment or Replacement Hardware",
+      "category": "Hardware",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 32.253,
+      "request_ms": 68.694
+    },
+    {
+      "query": "my desktop is extremely slow to boot and keeps freezing",
+      "expected": "Computer Freezing or Very Slow to Start",
+      "category": "Hardware",
+      "status": "AI Resolved",
+      "title": "Computer Freezing or Very Slow to Start",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 37.895,
+      "request_ms": 72.675
+    },
+    {
+      "query": "I forgot my password and need to reset it myself",
+      "expected": "Forgot Password: Self-Service Reset",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Forgot Password: Self-Service Reset",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 31.864,
+      "request_ms": 70.618
+    },
+    {
+      "query": "windows says my password expired and the new password is rejected",
+      "expected": "Password Expired",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Password Expired",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 34.895,
+      "request_ms": 70.3
+    },
+    {
+      "query": "I got a new phone and need to set up the authenticator app again",
+      "expected": "Setting Up Multi-Factor Authentication on a New Phone",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Setting Up Multi-Factor Authentication on a New Phone",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 37.328,
+      "request_ms": 73.603
+    },
+    {
+      "query": "I lost my phone and cannot approve the sign in, reset my mfa",
+      "expected": "Lost or Replaced Phone: Reset Multi-Factor Authentication",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Lost or Replaced Phone: Reset Multi-Factor Authentication",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 33.081,
+      "request_ms": 67.327
+    },
+    {
+      "query": "single sign on keeps redirecting me back to the login page",
+      "expected": "Single Sign-On Loop or Redirect Error",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Single Sign-On Loop or Redirect Error",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.02,
+      "request_ms": 150.009
+    },
+    {
+      "query": "please give me access to the reporting application for my new project",
+      "expected": "Requesting Access to an Application or System",
+      "category": "Access",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Access change: permissions are only changed by a person who approves them.",
+      "pipeline_ms": 10.288,
+      "request_ms": 42.392
+    },
+    {
+      "query": "a new employee starts on monday and needs an account",
+      "expected": "New Joiner Account Setup",
+      "category": "Access",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 34.83,
+      "request_ms": 69.839
+    },
+    {
+      "query": "access denied when I open the hr sharepoint site",
+      "expected": "Cannot Open SharePoint or Teams Site: Permission Denied",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Cannot Open SharePoint or Teams Site: Permission Denied",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.55,
+      "request_ms": 68.418
+    },
+    {
+      "query": "a colleague left on friday, remove their access please",
+      "expected": "Remove Access for a Leaver",
+      "category": "Access",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Access change: permissions are only changed by a person who approves them.",
+      "pipeline_ms": 8.749,
+      "request_ms": 47.393
+    },
+    {
+      "query": "I changed teams and my permissions still reflect the old role",
+      "expected": "Change of Role: Updating Access Permissions",
+      "category": "Access",
+      "status": "AI Resolved",
+      "title": "Change of Role: Updating Access Permissions",
+      "reason": "Source-verified guidance",
+      "pipeline_ms": 32.98,
+      "request_ms": 72.097
+    },
+    {
+      "query": "I clicked a link in a strange email and it asked for my password",
+      "expected": "Clicked a Suspicious Link or Opened a Suspicious Attachment",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 9.849,
+      "request_ms": 57.858
+    },
+    {
+      "query": "my laptop was stolen from the car last night",
+      "expected": "Lost or Stolen Laptop or Phone",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 7.197,
+      "request_ms": 44.845
+    },
+    {
+      "query": "I received an alert about a sign in from another country that was not me",
+      "expected": "Unknown Sign-In Alert or Suspicious Account Activity",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 9.426,
+      "request_ms": 43.014
+    },
+    {
+      "query": "antivirus popped up with a threat detected warning",
+      "expected": "Antivirus Warning or Threat Detected",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 11.265,
+      "request_ms": 38.364
+    },
+    {
+      "query": "I sent a spreadsheet with customer data to the wrong external person",
+      "expected": "Sensitive Data Sent to the Wrong Recipient",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 7.664,
+      "request_ms": 38.181
+    },
+    {
+      "query": "I found a usb stick in the car park and have not plugged it in",
+      "expected": "Suspicious USB Device or Unknown Hardware Found",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 7.086,
+      "request_ms": 35.978
+    },
+    {
+      "query": "finance received an urgent invoice with new bank details, looks like a scam",
+      "expected": "Fake Invoice or Urgent Payment Request",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 9.547,
+      "request_ms": 39.516
+    },
+    {
+      "query": "someone phoned claiming to be IT and asked me for my password",
+      "expected": "Suspicious Phone Call or Message Asking for Credentials",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 7.61,
+      "request_ms": 39.198
+    },
+    {
+      "query": "colleagues got odd emails from my account, I think it is compromised",
+      "expected": "Suspected Compromised Account",
+      "category": "Security",
+      "status": "Escalated",
+      "title": null,
+      "reason": "Security incident: no automated answer is generated; a security analyst handles it.",
+      "pipeline_ms": 9.245,
+      "request_ms": 37.43
+    },
+    {
+      "query": "our staging kubernetes pod OOMKilled repeatedly",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 37.231,
+      "request_ms": 71.629
+    },
+    {
+      "query": "how do I book a meeting room for tomorrow",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 28.676,
+      "request_ms": 66.685
+    },
+    {
+      "query": "SAP invoice posting error in finance module",
+      "expected": null,
+      "category": "Software",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 29.856,
+      "request_ms": 59.284
+    },
+    {
+      "query": "need a new office chair",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 28.692,
+      "request_ms": 65.832
+    },
+    {
+      "query": "the coffee machine is broken",
+      "expected": null,
+      "category": "Hardware",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 29.737,
+      "request_ms": 64.204
+    },
+    {
+      "query": "please recommend a place to visit in Bangalore",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 32.431,
+      "request_ms": 66.166
+    },
+    {
+      "query": "when is the next public holiday",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 31.478,
+      "request_ms": 69.181
+    },
+    {
+      "query": "I did not receive my payslip this month",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 30.371,
+      "request_ms": 63.337
+    },
+    {
+      "query": "the air conditioning on our floor is too cold",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 30.861,
+      "request_ms": 65.134
+    },
+    {
+      "query": "how do I apply for annual leave",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 29.124,
+      "request_ms": 61.464
+    },
+    {
+      "query": "which floor is the cafeteria on",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 33.02,
+      "request_ms": 68.123
+    },
+    {
+      "query": "I want to change my desk location",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 35.826,
+      "request_ms": 67.394
+    },
+    {
+      "query": "what is the travel allowance policy",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 35.003,
+      "request_ms": 66.154
+    },
+    {
+      "query": "need stationery for the team",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 30.531,
+      "request_ms": 64.602
+    },
+    {
+      "query": "can you suggest a good restaurant near the office",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 43.589,
+      "request_ms": 83.752
+    },
+    {
+      "query": "how do I enrol in the leadership training course",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 60.322,
+      "request_ms": 132.297
+    },
+    {
+      "query": "my employee ID card was lost",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 51.836,
+      "request_ms": 95.839
+    },
+    {
+      "query": "weather forecast for tomorrow",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 35.703,
+      "request_ms": 72.244
+    },
+    {
+      "query": "I would like feedback on the canteen food",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 30.148,
+      "request_ms": 65.571
+    },
+    {
+      "query": "how do I submit an expense claim",
+      "expected": null,
+      "category": "General IT",
+      "status": "Escalated",
+      "title": null,
+      "reason": "No sufficiently relevant guide. Ask support to review.",
+      "pipeline_ms": 29.473,
+      "request_ms": 67.194
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SupportPilot · Service dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fcf8f5;color:#462e25;font:15px/1.5 "Segoe UI",sans-serif}
+header,.row,.filters,.bar,.line{display:flex;align-items:center;gap:12px}header,.row,.line{justify-content:space-between}
+header{padding:18px max(calc((100% - 1160px)/2),5%);background:#462e25;color:white}
+header strong{font-size:20px;letter-spacing:-.7px}header span{font-size:13px;color:#f7ece6}header span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#a6ddc2;margin-right:8px}
+header span.down:before{background:#ff917d}main{width:min(1160px,90%);margin:36px auto}h1,h2,h3,p{margin:0}h1{font:clamp(32px,4vw,46px) Georgia;letter-spacing:-1.5px}h2{font-size:19px}h3{font-size:16px;margin:16px 0 6px}p,small{color:#74675f}small{font-size:13px}button,input,textarea,select{font:inherit;border-radius:9px;padding:10px 14px;border:1px solid #ded8d4;color:inherit;background:white}
+button{font-weight:600;cursor:pointer}button:hover{background:#f7ece6}button:disabled{opacity:.5;cursor:default}.primary{background:#365f9e;color:white;border-color:#365f9e}.primary:hover{background:#254c86}
+.cards,.charts{display:grid;gap:14px;margin:22px 0;grid-template-columns:repeat(4,1fr)}article,section,dialog{background:white;border:1px solid #e8ded7;border-radius:16px;padding:21px;box-shadow:0 3px 6px #462e2504}
+article:first-child{background:#f7ece6}article b{font:34px Georgia;display:block;margin:8px 0}article span{font-size:14px;font-weight:600}.charts{grid-template-columns:1.1fr 1fr 1fr}.bar{margin:13px 0;font-size:13px}.bar span{width:123px}.track{flex:1;background:#f3efed;height:9px;border-radius:8px;overflow:hidden}.track i{display:block;background:#6089c9;height:100%;border-radius:8px}.bar b{width:28px;text-align:right}.bar:nth-child(even) i{background:#8ba8d5}
+section>p{margin-top:10px}.filters{flex-wrap:wrap;margin:15px 0}input,select,textarea{min-width:0}#query{flex:1;min-width:170px}
+.ticket{width:100%;display:grid;grid-template-columns:2fr 1fr .8fr 1fr;align-items:center;text-align:left;gap:10px;padding:15px 4px;border:none;border-radius:0;border-top:1px solid #eee5df;font-weight:400}.ticket strong{overflow-wrap:anywhere}.ticket small{display:block;font-weight:400}.pill{font-size:13px;border-radius:6px;background:#e7f0ff;padding:5px 9px;color:#34598b;width:fit-content}.warn{color:#924718;background:#fff0de}
+#paging{margin-top:15px}.empty{padding:26px 0;text-align:center;color:#74675f}.info{background:#eff5ff;border-radius:12px;padding:15px;margin:12px 0}.info p{color:#354f72}
+dialog{color:inherit;width:min(600px,94%);max-height:90vh;overflow:auto;overflow-wrap:anywhere;padding:26px}dialog::backdrop{background:#25191466}label{display:block;font-weight:600;margin:14px 0}label>*{width:100%;display:block;font-weight:400;margin-top:5px}textarea{min-height:92px;resize:vertical}
+#problem,.error{color:#a33621}#details{white-space:pre-line}details{margin:14px 0}summary{cursor:pointer;font-weight:600}.meta{font-size:13px;margin:20px 0}.fields{display:flex;gap:10px}.fields>*{flex:1;min-width:0}
+@media(max-width:830px){.cards,.charts{grid-template-columns:1fr 1fr}.charts section:last-child{grid-column:1/-1}.ticket{grid-template-columns:1fr 1fr}.row{flex-wrap:wrap}.fields{display:block}}
+@media(max-width:530px){main{margin:20px auto}.cards,.charts{gap:9px;margin:14px 0}.charts{grid-template-columns:1fr}article,section{padding:14px}article b{font-size:27px}header strong{font-size:17px}header span{font-size:11px}.filters>*{width:100%}h1{font-size:31px}.line{flex-wrap:wrap}}
+</style></head>
+<body><header><strong>SupportPilot</strong><span id="live" class="down">Connecting</span></header>
+<main><div class="row"><div><h1>Service dashboard</h1><p>All tickets · Local workspace</p></div><button class="primary" id="new">+ New ticket</button></div>
+<p id="problem" role="alert"></p><div id="cards" class="cards"></div>
+<div class="charts"><section><h2>Ticket status</h2><div id="status"></div></section><section><h2>By category</h2><div id="category"></div></section><section><h2>Priority</h2><div id="priority"></div></section></div>
+<section><div class="row"><h2>Ticket queue</h2><small id="confirmed"></small></div>
+<div class="filters"><input id="query" placeholder="Search by subject or ID" aria-label="Search tickets">
+<select id="filter" aria-label="Filter by status"><option value="">All statuses</option><option>Escalated</option><option>AI Resolved</option><option>Resolved</option><option>Closed</option></select></div>
+<div id="tickets"></div><div id="paging" class="line"><button id="prev">Previous</button><small id="page"></small><button id="next">Next</button></div></section>
+<p class="meta" id="runtime"></p></main>
+<dialog id="create"><div class="row"><h2>New ticket</h2><button data-close>Close</button></div>
+<form id="intake"><label>Subject<input required minlength="5" maxlength="200" name="subject"></label>
+<label>Description<textarea required minlength="10" maxlength="5000" name="description"></textarea></label>
+<details><summary>Optional business context</summary><div class="fields">
+<label>Impact<select name="business_impact"><option value="">Infer</option><option>low</option><option>medium</option><option>high</option><option>critical</option></select></label>
+<label>Users affected<input type="number" min="1" max="1000000" name="affected_users"></label>
+<label>Service tier<select name="service_criticality"><option value="">Infer</option><option>tier_1</option><option>tier_2</option><option>tier_3</option><option>tier_4</option></select></label></div></details>
+<button class="primary">Submit ticket</button><p class="error" role="alert"></p></form></dialog>
+<dialog id="detail"><div class="row"><small id="key"></small><button data-close>Close</button></div>
+<div id="details"></div>
+<form id="fix"><label>Engineer resolution<textarea required name="solution" minlength="5" maxlength="2500"></textarea></label><button class="primary">Save resolution</button><p class="error" role="alert"></p></form>
+<form id="feedback"><h3>Requester feedback</h3><p>One response per ticket. Rate your support experience.</p>
+<div class="fields"><label>Satisfaction<select required name="rating"><option value="">Choose a rating</option><option value="5">5 · Very satisfied</option><option value="4">4 · Satisfied</option><option value="3">3 · Neutral</option><option value="2">2 · Dissatisfied</option><option value="1">1 · Very dissatisfied</option></select></label>
+<label>Did the fix work?<select required name="solved"><option value="">Choose an outcome</option><option value="yes">Yes, close ticket</option><option value="no">No, escalate</option></select></label></div>
+<label>Comment (optional)<textarea name="comment" maxlength="1000"></textarea></label>
+<button class="primary">Submit feedback</button><p class="error" role="alert"></p></form></dialog>
+<script>
+const $=id=>document.getElementById(id)
+function add(parent,tag,text,cls=''){const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e}
+async function request(path,data){
+ const res=await fetch('/api/v1/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'})
+ const value=await res.json()
+ if(!res.ok)throw Error(Array.isArray(value.detail)?value.detail.map(v=>v.msg).join(', '):value.detail)
+ return value
+}
+let offset=0,serial=0,tid=''
+function render(d){
+ $('cards').replaceChildren()
+ const items=[['Total tickets',d.total,d.waiting+' awaiting support'],['AI resolutions',d.ai,d.total?Math.round(100*d.ai/d.total)+'% of all submissions':'No submissions'],
+ ['Mean AI time',d.mean_ms===null?'—':(d.mean_ms/1000).toFixed(3)+' s',d.mean_ms===null?'Target < 5 s':d.mean_ms<5000?'Below 5 s target':'Above target'],
+ ['Satisfaction',d.csat===null?'—':d.csat.toFixed(1)+'%',d.ratings?d.satisfied+' of '+d.ratings+' satisfied · Goal 85%':'No ratings yet · Goal 85%']]
+ for(const [name,value,hint] of items){const box=add($('cards'),'article','');add(box,'span',name);add(box,'b',value);add(box,'small',hint)}
+ for(const key of ['status','category','priority']){
+  const pane=$(key);pane.replaceChildren()
+  if(!d.total)add(pane,'p','No tickets yet','empty')
+  for(const [name,n] of Object.entries(d[key])){const bar=add(pane,'div','','bar');add(bar,'span',name);add(add(bar,'div','','track'),'i','').style.width=(n/d.total*100)+'%';add(bar,'b',n)}
+ }
+ $('confirmed').textContent='AI fixes confirmed: '+d.ai_fixed+' of '+d.ai_rated+' reviewed'
+ $('tickets').replaceChildren()
+ if(!d.tickets.length)add($('tickets'),'p',d.total?'No matching tickets':'Create a ticket to start tracking support requests.','empty')
+ for(const t of d.tickets){
+  const row=add($('tickets'),'button','','ticket')
+  add(add(row,'strong',t.subject),'small',t.id)
+  add(row,'span',t.category);add(row,'span',t.priority);add(row,'span',t.status,'pill'+(t.status==='Escalated'?' warn':''))
+  row.onclick=()=>request('tickets/'+t.id).then(show).catch(e=>$('problem').textContent=e.message)
+ }
+ $('prev').disabled=offset===0;$('next').disabled=!d.more;$('page').textContent='Page '+(offset/20+1)
+ $('runtime').textContent=d.mode+' · '+d.cache.hits+' retrieval cache hits · CSAT counts ratings of 4 or 5. Queue filters do not change totals.'
+}
+async function refresh(){
+ const current=++serial
+ try{const d=await request('dashboard?'+new URLSearchParams({q:$('query').value,status:$('filter').value,offset}))
+ if(current!==serial)return
+ render(d);$('live').textContent='Updated '+new Date().toLocaleTimeString();$('live').className='';$('problem').textContent=''
+ }catch(e){$('live').textContent='Offline';$('live').className='down';$('problem').textContent=e.message}
+}
+function show(t){
+ tid=t.id;$('key').textContent=tid
+ const box=$('details');box.replaceChildren()
+ add(box,'h2',t.subject);add(box,'p',t.description)
+ const info=add(box,'div','','info');add(info,'strong',t.status+' · '+t.category);add(info,'p',t.priority+' priority · '+t.severity+' severity · '+t.elapsed_ms+' ms')
+ if(t.resolution.source){
+ add(box,'h3','AI guidance');add(box,'div',t.resolution.steps.join('\n'));add(box,'small','Source: '+t.resolution.source.title+' · '+t.resolution.source.document_id)}
+ if(t.status==='Escalated'){add(box,'h3',t.team||'IT Service Desk');add(box,'p',t.feedback?'The requester still needs help.':t.reason)}
+ if(t.solution){add(box,'h3','Engineer resolution');add(box,'p',t.solution)}
+ const details=add(box,'details','');add(details,'summary','Agent activity')
+ for(const run of t.agent_runs)add(details,'p',run.agent+' · '+run.status+' · '+run.duration_ms+' ms')
+ if(t.feedback){add(box,'h3','Rating: '+t.feedback.rating+'/5');add(box,'p',t.feedback.comment)}
+ $('feedback').hidden=!!t.feedback||!['AI Resolved','Resolved'].includes(t.status)
+ $('fix').hidden=t.status!=='Escalated'
+ $('fix').querySelector('button').textContent=t.feedback?'Resolve and close':'Save resolution'
+ for(const id of ['fix','feedback']){$(id).reset();$(id).querySelector('.error').textContent=''}
+ if(!$('detail').open)$('detail').showModal()
+}
+for(const id of ['intake','fix','feedback'])$(id).onsubmit=async e=>{
+ e.preventDefault();const form=$(id),button=form.querySelector('button'),data=Object.fromEntries(new FormData(form))
+ button.disabled=true;form.closest('dialog').querySelector('[data-close]').disabled=true
+ try{
+ let path='tickets'
+ if(id==='intake'){for(const k in data)if(!data[k])delete data[k];if(data.affected_users)data.affected_users=Number(data.affected_users)}
+ else{path+='/'+tid+(id==='fix'?'/resolve':'/feedback');if(id==='feedback'){data.rating=Number(data.rating);data.solved=data.solved==='yes'}}
+ const t=await request(path,data)
+ if(id==='intake'){$('create').close();form.reset();offset=0;$('filter').value='';$('query').value=''}
+ show(t);refresh()
+ }catch(err){form.querySelector('.error').textContent=err.message}
+ finally{button.disabled=false;form.closest('dialog').querySelector('[data-close]').disabled=false}
+}
+$('new').onclick=()=>$('create').showModal()
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
+$('prev').onclick=()=>{offset=Math.max(0,offset-20);refresh()};$('next').onclick=()=>{offset+=20;refresh()}
+$('filter').onchange=$('query').oninput=()=>{offset=0;refresh()}
+refresh();setInterval(()=>{if(!document.hidden)refresh()},2000)
+</script></body></html>

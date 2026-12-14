@@ -1,0 +1,9 @@
+{
+  "ticket_id": "TKT-20261214-ABC123",
+  "subject": "Account locked",
+  "description": "My account is locked after too many password attempts.",
+  "category": "Access",
+  "severity": "Medium",
+  "priority": "High",
+  "affected_users": 1
+}

@@ -1,0 +1,54 @@
+{
+  "priority": {
+    "input": 4000,
+    "empty_or_missing_label": 0,
+    "conflicting_text_groups": 0,
+    "duplicates_removed": 0,
+    "types": {
+      "Incident": 1608,
+      "Request": 1097,
+      "Problem": 853,
+      "Change": 442
+    },
+    "priorities": {
+      "test": {
+        "high": 330,
+        "low": 150,
+        "medium": 320
+      },
+      "train": {
+        "high": 1319,
+        "low": 598,
+        "medium": 1283
+      }
+    }
+  },
+  "category": {
+    "input": 6905,
+    "empty_or_missing_label": 0,
+    "conflicting_text_groups": 0,
+    "duplicates_removed": 114,
+    "categories": {
+      "test": {
+        "Access": 90,
+        "Email": 90,
+        "General IT": 90,
+        "Hardware": 90,
+        "Network": 90,
+        "Security": 90,
+        "Software": 90,
+        "VPN": 90
+      },
+      "train": {
+        "Access": 756,
+        "Email": 748,
+        "General IT": 740,
+        "Hardware": 775,
+        "Network": 777,
+        "Security": 753,
+        "Software": 790,
+        "VPN": 732
+      }
+    }
+  }
+}

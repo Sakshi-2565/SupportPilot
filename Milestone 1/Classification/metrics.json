@@ -1,0 +1,319 @@
+{
+  "training_rows": 6071,
+  "test": {
+    "rows": 720,
+    "labels": [
+      "Access",
+      "Email",
+      "General IT",
+      "Hardware",
+      "Network",
+      "Security",
+      "Software",
+      "VPN"
+    ],
+    "metrics": {
+      "Access": {
+        "precision": 0.8108108108108109,
+        "recall": 1.0,
+        "f1-score": 0.8955223880597015,
+        "support": 90.0
+      },
+      "Email": {
+        "precision": 0.987012987012987,
+        "recall": 0.8444444444444444,
+        "f1-score": 0.9101796407185628,
+        "support": 90.0
+      },
+      "General IT": {
+        "precision": 1.0,
+        "recall": 0.5888888888888889,
+        "f1-score": 0.7412587412587412,
+        "support": 90.0
+      },
+      "Hardware": {
+        "precision": 0.65,
+        "recall": 0.8666666666666667,
+        "f1-score": 0.7428571428571429,
+        "support": 90.0
+      },
+      "Network": {
+        "precision": 1.0,
+        "recall": 0.9333333333333333,
+        "f1-score": 0.9655172413793104,
+        "support": 90.0
+      },
+      "Security": {
+        "precision": 0.8809523809523809,
+        "recall": 0.8222222222222222,
+        "f1-score": 0.8505747126436781,
+        "support": 90.0
+      },
+      "Software": {
+        "precision": 0.88,
+        "recall": 0.9777777777777777,
+        "f1-score": 0.9263157894736842,
+        "support": 90.0
+      },
+      "VPN": {
+        "precision": 0.989010989010989,
+        "recall": 1.0,
+        "f1-score": 0.994475138121547,
+        "support": 90.0
+      },
+      "accuracy": 0.8791666666666667,
+      "macro avg": {
+        "precision": 0.8997233959733959,
+        "recall": 0.8791666666666667,
+        "f1-score": 0.8783375993140461,
+        "support": 720.0
+      },
+      "weighted avg": {
+        "precision": 0.899723395973396,
+        "recall": 0.8791666666666667,
+        "f1-score": 0.8783375993140459,
+        "support": 720.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        90,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        4,
+        76,
+        0,
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        53,
+        36,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        78,
+        0,
+        0,
+        12,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        6,
+        84,
+        0,
+        0,
+        0
+      ],
+      [
+        15,
+        0,
+        0,
+        0,
+        0,
+        74,
+        0,
+        1
+      ],
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        88,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        90
+      ]
+    ]
+  },
+  "challenge": {
+    "rows": 160,
+    "labels": [
+      "Access",
+      "Email",
+      "General IT",
+      "Hardware",
+      "Network",
+      "Security",
+      "Software",
+      "VPN"
+    ],
+    "metrics": {
+      "Access": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "Email": {
+        "precision": 1.0,
+        "recall": 0.95,
+        "f1-score": 0.9743589743589743,
+        "support": 20.0
+      },
+      "General IT": {
+        "precision": 1.0,
+        "recall": 0.85,
+        "f1-score": 0.918918918918919,
+        "support": 20.0
+      },
+      "Hardware": {
+        "precision": 0.8260869565217391,
+        "recall": 0.95,
+        "f1-score": 0.8837209302325582,
+        "support": 20.0
+      },
+      "Network": {
+        "precision": 1.0,
+        "recall": 0.95,
+        "f1-score": 0.9743589743589743,
+        "support": 20.0
+      },
+      "Security": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1-score": 0.975609756097561,
+        "support": 20.0
+      },
+      "Software": {
+        "precision": 0.9523809523809523,
+        "recall": 1.0,
+        "f1-score": 0.975609756097561,
+        "support": 20.0
+      },
+      "VPN": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 20.0
+      },
+      "accuracy": 0.9625,
+      "macro avg": {
+        "precision": 0.9663561076604554,
+        "recall": 0.9625,
+        "f1-score": 0.9628221637580685,
+        "support": 160.0
+      },
+      "weighted avg": {
+        "precision": 0.9663561076604555,
+        "recall": 0.9625,
+        "f1-score": 0.9628221637580683,
+        "support": 160.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        20,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        19,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        17,
+        3,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        19,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        19,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        20,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        20,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        20
+      ]
+    ]
+  }
+}
